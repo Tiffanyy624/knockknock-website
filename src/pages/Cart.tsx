@@ -83,7 +83,7 @@ export default function Cart() {
   }
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 max-w-6xl mx-auto bg-white">
+    <div className="min-h-screen pt-32 pb-24 px-6 max-w-6xl mx-auto">
       
       {/* Progress Bar */}
       <div className="flex justify-center items-center mb-16">

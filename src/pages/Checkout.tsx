@@ -43,7 +43,7 @@ export default function Checkout() {
   }
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto bg-white">
+    <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto">
       {/* Progress Bar */}
       <div className="flex justify-center items-center mb-16">
         <div className="flex items-center">

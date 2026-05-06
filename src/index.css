@@ -1,36 +1,97 @@
-@import url('https://fonts.googleapis.com/css2?family=DynaPuff:wght@600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DynaPuff:wght@600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-logo: "DynaPuff", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+
+  --color-ink: #1c1917;
+  --color-ink-muted: #57534e;
+  --color-accent: #5ecfcf;
+  --color-accent-soft: #85e0e0;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  font-family: "Inter", sans-serif;
-  background-color: #ffffff;
-  color: #1a1a1a;
+  font-family: var(--font-sans);
+  background-color: transparent;
+  color: var(--color-ink);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1, "cv02" 1;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--font-display);
+  text-wrap: balance;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+p {
+  text-wrap: pretty;
+  line-height: 1.65;
+}
+
+/* Pull-quote / eyebrow — editorial serif caps */
+.font-eyebrow {
+  font-family: var(--font-serif);
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+/* Full-site atmosphere: warm paper + soft light pools + film grain */
+.page-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 130% 75% at 50% -22%, rgba(255, 255, 255, 0.97), transparent 55%),
+    radial-gradient(ellipse 55% 48% at 0% 38%, rgba(133, 224, 224, 0.085), transparent),
+    radial-gradient(ellipse 48% 52% at 100% 62%, rgba(168, 162, 155, 0.07), transparent),
+    linear-gradient(170deg, #fbfaf8 0%, #f2edea 38%, #eae4dc 100%);
+}
+
+.page-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* Consistent content width for long-form / marketing blocks */
+.layout-prose {
+  @apply max-w-7xl mx-auto px-5 sm:px-8;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: rgba(0, 0, 0, 0.04);
 }
 ::-webkit-scrollbar-thumb {
-  background: #e5e5e5;
+  background: rgba(28, 25, 23, 0.15);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #d4d4d4;
+  background: rgba(28, 25, 23, 0.28);
 }
-
-

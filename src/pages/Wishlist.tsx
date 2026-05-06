@@ -1,17 +1,28 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { productsData } from '../data/products';
-import { Heart } from 'lucide-react';
+import { Heart, X } from 'lucide-react';
 
 export default function Wishlist() {
-  const { wishlist, removeFromWishlist } = useStore();
+  const { wishlist, removeFromWishlist, characterWishlist, toggleCharacterWishlist } = useStore();
 
-  // Hydrate wishlist items with product data
   const wishlistItems = wishlist
     .map(id => productsData.find(p => p.id === id))
     .filter(item => item !== undefined);
 
-  if (wishlistItems.length === 0) {
+  const charWishlistItems = characterWishlist
+    .map(charId => {
+      for (const series of productsData) {
+        const char = series.characters.find(c => c.id === charId);
+        if (char) return { character: char, series };
+      }
+      return null;
+    })
+    .filter(item => item !== null);
+
+  const isEmpty = wishlistItems.length === 0 && charWishlistItems.length === 0;
+
+  if (isEmpty) {
     return (
       <div className="min-h-screen pt-32 pb-24 px-6 flex flex-col items-center justify-center text-center">
         <div className="bg-gray-50 p-12 rounded-3xl max-w-lg w-full">
@@ -20,7 +31,7 @@ export default function Wishlist() {
           </div>
           <h2 className="text-3xl font-display font-bold text-gray-900 mb-4">Your wishlist is empty</h2>
           <p className="text-gray-600 mb-8">
-            Save your favorite blind boxes here and come back to them later.
+            Save your favorite blind boxes and characters here.
           </p>
           <Link
             to="/product"
@@ -34,60 +45,120 @@ export default function Wishlist() {
   }
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto bg-white">
+    <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto">
       <div className="text-center mb-16">
         <h1 className="text-4xl md:text-6xl font-display font-black text-black uppercase tracking-tight">
           MY WISHLIST
         </h1>
       </div>
 
-      <div className="flex justify-end mb-4">
-        <span className="text-sm font-semibold text-black">
-          {wishlistItems.length} {wishlistItems.length === 1 ? 'item' : 'items'}
-        </span>
-      </div>
-
-      <div className="border-t border-gray-200">
-        {wishlistItems.map((item) => (
-          <div key={item!.id} className="flex flex-col sm:flex-row py-8 border-b border-gray-200 gap-8 relative group">
-            {/* Image */}
-            <Link to={`/product/${item!.id}`} className="shrink-0">
-              <div className="w-48 h-48 bg-[#f5f5f5] flex items-center justify-center p-4">
-                <img 
-                  src={item!.image} 
-                  alt={item!.name} 
-                  className="max-w-full max-h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500" 
-                />
-              </div>
-            </Link>
-
-            {/* Details */}
-            <div className="flex-1 flex flex-col justify-start pt-2">
-              <Link to={`/product/${item!.id}`}>
-                <h3 className="text-lg font-bold text-black hover:underline">
-                  {item!.name}
-                </h3>
-              </Link>
-              <p className="text-sm text-gray-500 mt-1">
-                Style : 1 Set
-              </p>
-              <div className="text-xl font-medium text-[#d32f2f] mt-4">
-                ${item!.price.toFixed(2)}
-              </div>
-            </div>
-
-            {/* Remove Button */}
-            <div className="absolute bottom-8 right-0">
-              <button
-                onClick={() => removeFromWishlist(item!.id)}
-                className="text-sm font-semibold text-black hover:text-gray-500 underline uppercase tracking-widest transition-colors"
-              >
-                REMOVE
-              </button>
-            </div>
+      {/* Character Wishlist */}
+      {charWishlistItems.length > 0 && (
+        <div className="mb-16">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400">
+              Characters
+            </h2>
+            <span className="text-sm font-semibold text-black">
+              {charWishlistItems.length} {charWishlistItems.length === 1 ? 'item' : 'items'}
+            </span>
           </div>
-        ))}
-      </div>
+
+          <div className="border-t border-gray-200">
+            {charWishlistItems.map(({ character, series }) => (
+              <div key={character.id} className="flex flex-col sm:flex-row py-8 border-b border-gray-200 gap-6 relative group">
+                <Link to={`/product/${series.id}`} className="shrink-0">
+                  <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden">
+                    <img
+                      src={character.image}
+                      alt={character.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                </Link>
+
+                <div className="flex-1 flex flex-col justify-center">
+                  <Link to={`/product/${series.id}`}>
+                    <h3 className="text-lg font-bold text-black hover:underline">
+                      {character.name}
+                    </h3>
+                  </Link>
+                  <p className="text-sm text-gray-400 mt-1">{series.name.replace(/^MOMO\s*[–—-]\s*/i, '')}</p>
+                  <div className="flex items-center gap-3 mt-3">
+                    <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${
+                      character.rarity === 'Secret' ? 'bg-yellow-50 text-yellow-600'
+                      : character.rarity === 'Rare' ? 'bg-purple-50 text-purple-500'
+                      : 'bg-gray-100 text-gray-400'
+                    }`}>
+                      {character.rarity}
+                    </span>
+                    <span className="w-3 h-3 rounded-full" style={{ backgroundColor: character.color }} />
+                  </div>
+                  <p className="text-sm text-gray-500 mt-3 line-clamp-2 leading-relaxed">{character.story}</p>
+                </div>
+
+                <button
+                  onClick={() => toggleCharacterWishlist(character.id)}
+                  className="absolute top-8 right-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Series Wishlist */}
+      {wishlistItems.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400">
+              Series
+            </h2>
+            <span className="text-sm font-semibold text-black">
+              {wishlistItems.length} {wishlistItems.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+
+          <div className="border-t border-gray-200">
+            {wishlistItems.map((item) => (
+              <div key={item!.id} className="flex flex-col sm:flex-row py-8 border-b border-gray-200 gap-8 relative group">
+                <Link to={`/product/${item!.id}`} className="shrink-0">
+                  <div className="w-48 h-48 bg-[#f5f5f5] flex items-center justify-center p-4">
+                    <img
+                      src={item!.image}
+                      alt={item!.name}
+                      className="max-w-full max-h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                </Link>
+
+                <div className="flex-1 flex flex-col justify-start pt-2">
+                  <Link to={`/product/${item!.id}`}>
+                    <h3 className="text-lg font-bold text-black hover:underline">
+                      {item!.name}
+                    </h3>
+                  </Link>
+                  <p className="text-sm text-gray-500 mt-1">1 Set</p>
+                  <div className="text-xl font-medium text-[#d32f2f] mt-4">
+                    RM{(item!.price * 4.5).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="absolute bottom-8 right-0">
+                  <button
+                    onClick={() => removeFromWishlist(item!.id)}
+                    className="text-sm font-semibold text-black hover:text-gray-500 underline uppercase tracking-widest transition-colors"
+                  >
+                    REMOVE
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

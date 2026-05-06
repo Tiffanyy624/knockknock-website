@@ -15,7 +15,8 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Category from './pages/Category';
 import PhoneCase from './pages/PhoneCase';
-import Bag from './pages/Bag';
+import Keychain from './pages/Keychain';
+import AccessoryDetail from './pages/AccessoryDetail';
 import AboutUs from './pages/AboutUs';
 import Wishlist from './pages/Wishlist';
 import Profile from './pages/Profile';
@@ -24,10 +25,11 @@ import Unboxing from './pages/Unboxing';
 export default function App() {
   return (
     <Router>
-      <div className="min-h-screen flex flex-col bg-white">
+      <div className="relative z-0 flex min-h-screen flex-col text-stone-900">
+        <div className="page-atmosphere" aria-hidden />
         <Navbar />
-        
-        <main className="flex-1">
+
+        <main className="relative z-10 flex w-full flex-1 flex-col">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/product" element={<Shop />} />
@@ -37,8 +39,10 @@ export default function App() {
             <Route path="/cart" element={<Cart />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/category" element={<Category />} />
+            <Route path="/category/phone-case/:id" element={<AccessoryDetail kind="phone-case" />} />
             <Route path="/category/phone-case" element={<PhoneCase />} />
-            <Route path="/category/bag" element={<Bag />} />
+            <Route path="/category/keychain/:id" element={<AccessoryDetail kind="keychain" />} />
+            <Route path="/category/keychain" element={<Keychain />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/profile" element={<Profile />} />

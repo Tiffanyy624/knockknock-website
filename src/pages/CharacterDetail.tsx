@@ -1,13 +1,64 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { productsData } from '../data/products';
 import { useStore } from '../store/useStore';
 import Character3D from '../components/Character3D';
+import { NormalizedGLTFModel } from '../components/NormalizedGLTFModel';
 import { ChevronLeft, Lock, BookOpen } from 'lucide-react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Environment, Html, useProgress } from '@react-three/drei';
+import { Suspense } from 'react';
+
+const MODEL_MAP: Record<string, string> = {
+  'c1-luna': '/models/luna.glb',
+  'c2-stella': '/models/stella.glb',
+  'c3-nova': '/models/nova.glb',
+  'c4-aurora': '/models/aurora.glb',
+  'c5-fern': '/models/keris.glb',
+  'c6-rafflesia': '/models/dalang.glb',
+};
+
+function ModelLoader() {
+  const { active, progress } = useProgress();
+  return active ? (
+    <Html center>
+      <div className="text-white/90 bg-black/70 px-4 py-2 rounded-md text-sm">模型加载中 {Math.round(progress)}%</div>
+    </Html>
+  ) : null;
+}
 
 export default function CharacterDetail() {
   const { id } = useParams<{ id: string }>();
   const collection = useStore((state) => state.collection);
+  const [customModelUrl, setCustomModelUrl] = useState<string | null>(null);
+  const [customModelError, setCustomModelError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (customModelUrl) {
+        URL.revokeObjectURL(customModelUrl);
+      }
+    };
+  }, [customModelUrl]);
+
+  const onModelFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCustomModelError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      setCustomModelError('仅支持 .glb 或 .gltf 文件');
+      return;
+    }
+
+    if (customModelUrl) {
+      URL.revokeObjectURL(customModelUrl);
+    }
+
+    const blobUrl = URL.createObjectURL(file);
+    setCustomModelUrl(blobUrl);
+  };
   
   // Find character across all series
   let character = null;
@@ -60,12 +111,12 @@ export default function CharacterDetail() {
       </Link>
 
       <div className="grid lg:grid-cols-2 gap-12">
-        {/* 3D Viewer */}
+        {/* 3D Viewer + GLB 上传 */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           className="glass-card rounded-[3rem] p-4 relative h-[500px] lg:h-[700px] overflow-hidden flex flex-col"
-          style={{ backgroundColor: `${character.color}20` }} // 20 is hex for 12% opacity
+          style={{ backgroundColor: `${character.color}20` }}
         >
           <div className="absolute top-6 left-6 z-10">
             <span className={`px-4 py-2 rounded-full text-sm font-bold tracking-wider shadow-sm ${
@@ -76,8 +127,47 @@ export default function CharacterDetail() {
               {character.rarity.toUpperCase()}
             </span>
           </div>
-          <div className="flex-1 w-full h-full rounded-[2.5rem] overflow-hidden">
-             <Character3D color={character.color} />
+
+          <div className="flex-1 w-full h-full rounded-[2.5rem] overflow-hidden relative">
+            {character.id === 'c1-luna' && (
+              <div className="absolute z-20 top-4 left-4 bg-black/60 rounded-xl p-3 text-white text-sm backdrop-blur-md">
+                <label className="block mb-2">
+                  <span className="font-bold">上传 Luna glb/gltf 模型</span>
+                  <input
+                    type="file"
+                    accept=".glb,.gltf"
+                    onChange={onModelFileChange}
+                    className="mt-1 block w-full text-xs text-gray-900 file:mr-4 file:py-1 file:px-2 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-cyan-50 file:text-cyan-700 hover:file:bg-cyan-100"
+                  />
+                </label>
+                {customModelError && <p className="text-red-300">{customModelError}</p>}
+                {customModelUrl && <p className="text-green-200">已加载模型，可以旋转预览</p>}
+              </div>
+            )}
+
+            <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
+              <ambientLight intensity={0.65} />
+              <directionalLight position={[5, 10, 5]} intensity={1} />
+              <Suspense fallback={<ModelLoader />}>
+                {customModelUrl ? (
+                  <NormalizedGLTFModel key={customModelUrl} url={customModelUrl} />
+                ) : MODEL_MAP[character.id] ? (
+                  <NormalizedGLTFModel key={character.id} url={MODEL_MAP[character.id]} />
+                ) : (
+                  <Character3D color={character.color} />
+                )}
+                <Environment preset="city" />
+              </Suspense>
+              <OrbitControls
+                enableZoom
+                minDistance={1}
+                maxDistance={2.5}
+                autoRotate
+                autoRotateSpeed={1}
+                enableDamping
+                dampingFactor={0.08}
+              />
+            </Canvas>
           </div>
         </motion.div>
 
@@ -101,9 +191,15 @@ export default function CharacterDetail() {
               <BookOpen className="w-5 h-5 text-pink-400" />
               The Story
             </h3>
-            <p className="text-lg text-gray-700 leading-relaxed relative z-10">
-              {character.story}
-            </p>
+            <div className="relative z-10 space-y-4 text-lg text-gray-700 leading-relaxed">
+              {character.story
+                .split(/\n\n+/)
+                .map((block) => block.trim())
+                .filter(Boolean)
+                .map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+            </div>
           </div>
 
           <div className="mt-12 grid grid-cols-2 gap-6">

@@ -20,6 +20,10 @@ export interface Series {
   image: string;
   characters: Character[];
   featured?: boolean;
+  /** Circular gallery art strip (per series). Character portraits are appended in ProductDetail unless galleryAppendCharacters is false. */
+  galleryStrip?: { image: string; text: string }[];
+  /** When false, circular gallery uses only galleryStrip (no character portraits appended). Default true. */
+  galleryAppendCharacters?: boolean;
 }
 
 export interface User {
@@ -44,6 +48,7 @@ interface StoreState {
   cart: { seriesId: string; quantity: number }[];
   collection: string[]; // Character IDs
   wishlist: string[]; // Series IDs
+  characterWishlist: string[]; // Character IDs
   orders: OrderItem[]; // Purchased boxes
   login: (user: User) => void;
   logout: () => void;
@@ -57,6 +62,7 @@ interface StoreState {
   unlockCharacter: (characterId: string) => void;
   addToWishlist: (seriesId: string) => void;
   removeFromWishlist: (seriesId: string) => void;
+  toggleCharacterWishlist: (characterId: string) => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -66,6 +72,7 @@ export const useStore = create<StoreState>()(
       cart: [],
       collection: [],
       wishlist: [],
+      characterWishlist: [],
       orders: [],
       login: (user) => set({ user }),
       logout: () => set({ user: null }),
@@ -141,6 +148,12 @@ export const useStore = create<StoreState>()(
       removeFromWishlist: (seriesId) =>
         set((state) => ({
           wishlist: state.wishlist.filter((id) => id !== seriesId),
+        })),
+      toggleCharacterWishlist: (characterId) =>
+        set((state) => ({
+          characterWishlist: state.characterWishlist.includes(characterId)
+            ? state.characterWishlist.filter((id) => id !== characterId)
+            : [...state.characterWishlist, characterId],
         })),
     }),
     {

@@ -67,7 +67,7 @@ export default function Profile() {
   ];
 
   return (
-    <div className="min-h-screen pt-32 pb-24 bg-[#fafafa]">
+    <div className="min-h-screen pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row gap-8">
         
         {/* Sidebar */}

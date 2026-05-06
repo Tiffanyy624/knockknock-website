@@ -1,6 +1,6 @@
 export default function AboutUs() {
   return (
-    <div className="min-h-screen pt-32 pb-24 bg-white">
+    <div className="min-h-screen pt-32 pb-24">
       <div className="max-w-4xl mx-auto px-6">
         <div className="text-center mb-16">
           <h1 className="text-4xl font-display font-bold tracking-tight text-gray-900">About KNOCK</h1>

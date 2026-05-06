@@ -1,69 +1,145 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { productsData } from '../data/products';
-import { Search, Filter } from 'lucide-react';
+import { Search, ArrowRight, Boxes } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 export default function Shop() {
-  return (
-    <div className="min-h-screen pt-32 pb-24 px-6 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
-        <div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold text-gray-900 mb-4">
-            Shop All Series
-          </h1>
-          <p className="text-gray-600">Find the perfect blind box to add to your collection.</p>
-        </div>
-        
-        <div className="flex items-center gap-4 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search series..."
-              className="w-full pl-12 pr-4 py-3 rounded-full glass-card border-white/50 focus:outline-none focus:ring-2 focus:ring-pink-300 transition-all"
-            />
-          </div>
-          <button className="p-3 rounded-full glass-card hover:bg-white/80 transition-colors">
-            <Filter className="w-5 h-5 text-gray-600" />
-          </button>
-        </div>
-      </div>
+  const [query, setQuery] = useState('');
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {productsData.map((series, index) => (
-          <motion.div
-            key={series.id}
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="glass-card rounded-3xl overflow-hidden group hover:-translate-y-2 transition-transform duration-300 flex flex-col"
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return productsData;
+    return productsData.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.id.toLowerCase().includes(q),
+    );
+  }, [query]);
+
+  const totalChars = useMemo(
+    () => productsData.reduce((n, s) => n + (s.characters?.length ?? 0), 0),
+    [],
+  );
+
+  return (
+    <div className="relative min-h-screen pb-16 pt-24 md:pb-20 md:pt-28">
+      <div className="layout-prose relative">
+        <div className="mb-8 flex flex-wrap items-center gap-2 text-[12px] text-stone-500">
+          <Link to="/" className="transition-colors hover:text-stone-800">
+            Home
+          </Link>
+          <span className="text-stone-300">/</span>
+          <span className="font-medium text-stone-700">Shop</span>
+        </div>
+
+        <div className="mb-10 rounded-[1.75rem] border border-white/70 bg-white/55 px-5 py-7 shadow-[0_2px_40px_-12px_rgba(0,0,0,0.08)] backdrop-blur-md sm:px-8 sm:py-8">
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.38em] text-stone-400">
+                Collectibles
+              </p>
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl md:text-[2.75rem]">
+                Shop all series
+              </h1>
+              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-stone-600">
+                Posters, galleries, and character sheets in one flow. Search by name, theme, or series id.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium text-stone-600">
+                  <Boxes className="h-3.5 w-3.5 text-[#5ecfcf]" strokeWidth={2} />
+                  {productsData.length} series
+                </span>
+                <span className="inline-flex items-center rounded-full border border-stone-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium text-stone-600">
+                  {totalChars} characters
+                </span>
+              </div>
+            </div>
+
+            <div className="relative w-full lg:max-w-sm lg:shrink-0">
+              <Search className="pointer-events-none absolute left-4 top-1/2 z-[1] h-5 w-5 -translate-y-1/2 text-stone-400" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search series…"
+                className="w-full rounded-2xl border border-stone-200/90 bg-white py-3.5 pl-12 pr-4 text-sm text-stone-800 shadow-sm placeholder:text-stone-400 focus:border-[#85e0e0]/55 focus:outline-none focus:ring-2 focus:ring-[#85e0e0]/22"
+                aria-label="Search series"
+              />
+            </div>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-stone-300/90 bg-white/50 px-6 py-14 text-center backdrop-blur-sm">
+            <p className="font-medium text-stone-600">No series match &ldquo;{query}&rdquo;.</p>
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="mt-4 text-sm font-semibold text-[#2d8a8a] hover:underline"
+            >
+              Clear search
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
+            {filtered.map((series, index) => (
+              <motion.div
+                key={series.id}
+                initial={{ opacity: 0, y: 36 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="group flex flex-col overflow-hidden rounded-[1.65rem] border border-white/65 bg-white/60 shadow-[0_2px_32px_-10px_rgba(0,0,0,0.1)] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[#85e0e0]/28 hover:shadow-[0_22px_44px_-14px_rgba(0,0,0,0.12)]"
+              >
+                <Link to={`/product/${series.id}`} className="flex flex-1 flex-col">
+                  <div className="relative px-5 pt-5 md:px-6 md:pt-6">
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-400">
+                        Series
+                      </span>
+                      {series.featured ? (
+                        <span className="rounded-full bg-[#85e0e0]/18 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2d7a7a]">
+                          Featured
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-white p-3 ring-1 ring-stone-100">
+                      <img
+                        src={series.image}
+                        alt={series.name}
+                        className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5 pt-4 md:p-6">
+                    <h3 className="font-display text-lg font-semibold leading-snug text-stone-900 md:text-xl">
+                      {series.name}
+                    </h3>
+                    <p className="mt-2 line-clamp-4 flex-1 whitespace-pre-line text-[13px] leading-relaxed text-stone-600">
+                      {series.description}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-4 text-sm font-semibold text-[#2d8a8a]">
+                      <span>Open series</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        <p className="mt-12 rounded-2xl border border-stone-200/80 bg-white/50 px-5 py-6 text-center text-[14px] leading-relaxed text-stone-600 backdrop-blur-sm">
+          More formats?{' '}
+          <Link
+            to="/category"
+            className="font-semibold text-stone-900 underline decoration-[#85e0e0]/70 underline-offset-4 hover:decoration-[#85e0e0]"
           >
-            <Link to={`/product/${series.id}`} className="flex-1">
-              <div className="h-64 overflow-hidden relative">
-                <img
-                  src={series.image}
-                  alt={series.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute top-4 right-4 bg-white/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-pink-500 shadow-sm">
-                  {series.characters.length} Figures
-                </div>
-              </div>
-              <div className="p-6 flex flex-col h-full">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-xl font-display font-bold text-gray-900">{series.name}</h3>
-                </div>
-                <p className="text-gray-600 text-sm line-clamp-2 mb-4 flex-1">{series.description}</p>
-                <div className="flex items-center justify-between mt-auto">
-                  <span className="font-bold text-2xl text-pink-500">${series.price}</span>
-                  <span className="text-sm font-semibold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
-                    Blind Box
-                  </span>
-                </div>
-              </div>
-            </Link>
-          </motion.div>
-        ))}
+            Browse categories
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

@@ -1,22 +1,119 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Heart, ChevronRight, ChevronLeft, X, Share2, Check } from 'lucide-react';
+import { useState, Suspense, useMemo, useCallback, useRef, useEffect, Component, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Heart, ChevronRight, ChevronLeft, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import Placeholder from '../components/Placeholder';
 import { useStore } from '../store/useStore';
 import { productsData } from '../data/products';
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls, Environment, Html, useProgress, ContactShadows } from '@react-three/drei';
+import CircularGallery from '../components/CircularGallery';
+import { NormalizedGLTFModel } from '../components/NormalizedGLTFModel';
+import * as THREE from 'three';
+
+class CanvasErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback ?? (
+        <div className="w-full h-full flex items-center justify-center bg-[#fafafa] rounded-3xl">
+          <p className="text-gray-400 text-sm">Failed to load 3D model</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ModelLoader() {
+  const { active, progress } = useProgress();
+  return active ? (
+    <Html center>
+      <div className="text-gray-600 bg-white/90 px-4 py-2 rounded-lg text-sm font-medium shadow">
+        Loading {Math.round(progress)}%
+      </div>
+    </Html>
+  ) : null;
+}
+
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.5, 6);
+
+function CameraReset({ charId }: { charId: string }) {
+  const { camera } = useThree();
+  const controlsRef = useRef<any>(null);
+
+  useEffect(() => {
+    camera.position.copy(DEFAULT_CAM_POS);
+    camera.lookAt(0, 0, 0);
+    if (controlsRef.current) {
+      controlsRef.current.reset();
+    }
+  }, [charId, camera]);
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enableDamping
+      dampingFactor={0.08}
+      enableZoom
+      minDistance={1}
+      maxDistance={2.5}
+      autoRotate
+      autoRotateSpeed={1}
+      target={[0, 0, 0]}
+    />
+  );
+}
+
+const MODEL_MAP: Record<string, string> = {
+  'c1-luna': '/models/luna.glb',
+  'c2-stella': '/models/stella.glb',
+  'c3-nova': '/models/nova.glb',
+  'c4-aurora': '/models/aurora.glb',
+  'c5-fern': '/models/keris.glb',
+  'c6-rafflesia': '/models/dalang.glb',
+};
+
+function getModelUrl(charId: string) {
+  return MODEL_MAP[charId] || '/models/luna.glb';
+}
+
+const seriesDisplayName = (name: string) => name.replace(/^MOMO\s*[–—-]\s*/i, '');
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const [selectedCharacterIdx, setSelectedCharacterIdx] = useState<number | null>(null);
+  const location = useLocation();
+  const [modelIndex, setModelIndex] = useState(0);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isBoxModalOpen, setIsBoxModalOpen] = useState(false);
   const [selectedBoxes, setSelectedBoxes] = useState<number[]>([]);
-  const { addToCart, wishlist, addToWishlist, removeFromWishlist } = useStore();
+  const { addToCart, characterWishlist, toggleCharacterWishlist } = useStore();
   const navigate = useNavigate();
 
   const product = productsData.find(p => p.id === id) || productsData[0];
-  const isWishlisted = wishlist.includes(product.id);
   const boxCount = product.characters.length;
+  const currentChar = product.characters[modelIndex];
+  const storyChar = product.characters[storyIndex];
+
+  const galleryItems = useMemo(() => {
+    const strip = product.galleryStrip ?? [
+      { image: '/gallery-poster.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster2.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster3.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster4.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster5.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster6.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster7.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster8.png', text: 'KNOCK KNOCK' },
+    ];
+    const appendChars = product.galleryAppendCharacters !== false;
+    const characterSlides = appendChars
+      ? product.characters.map((c) => ({ image: c.image, text: c.name.replace(' MOMO', '') }))
+      : [];
+    return [...strip, ...characterSlides];
+  }, [product]);
 
   const handleDrawOne = () => {
     setSelectedBoxes([]);
@@ -52,25 +149,17 @@ export default function ProductDetail() {
     window.scrollTo(0, 0);
   };
 
-  const toggleWishlist = () => {
-    if (isWishlisted) {
-      removeFromWishlist(product.id);
-    } else {
-      addToWishlist(product.id);
-    }
-  };
+  const isCharWishlisted = characterWishlist.includes(currentChar.id);
 
-  const nextCharacter = () => {
-    if (selectedCharacterIdx !== null) {
-      setSelectedCharacterIdx((selectedCharacterIdx + 1) % product.characters.length);
-    }
-  };
+  useEffect(() => {
+    if (location.hash !== '#product-3d-viewer') return;
+    requestAnimationFrame(() => {
+      document.getElementById('product-3d-viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [location.pathname, location.hash, id]);
 
-  const prevCharacter = () => {
-    if (selectedCharacterIdx !== null) {
-      setSelectedCharacterIdx((selectedCharacterIdx - 1 + product.characters.length) % product.characters.length);
-    }
-  };
+  const nextModel = () => setModelIndex((modelIndex + 1) % product.characters.length);
+  const prevModel = () => setModelIndex((modelIndex - 1 + product.characters.length) % product.characters.length);
 
   return (
     <div className="min-h-screen pt-28 pb-24 px-6 max-w-7xl mx-auto">
@@ -80,56 +169,82 @@ export default function ProductDetail() {
         <ChevronRight className="w-3 h-3" />
         <Link to="/product" className="hover:text-black transition-colors">Products</Link>
         <ChevronRight className="w-3 h-3" />
-        <span className="text-gray-900">{product.name}</span>
+        <span className="text-gray-900">{seriesDisplayName(product.name)}</span>
       </div>
 
       {/* Top Section */}
       <div className="grid lg:grid-cols-2 gap-16 mb-16">
-        {/* Left: Main Box Image */}
-        <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fdfbf7] flex items-center justify-center p-12">
-          <img 
-            src={product.image} 
-            alt={product.name} 
-            className="w-full h-full object-contain mix-blend-multiply drop-shadow-xl" 
-          />
+        {/* Left: 3D Model Viewer */}
+        <div id="product-3d-viewer" className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fafafa] group scroll-mt-28">
+          <CanvasErrorBoundary key={`eb-${currentChar.id}`}>
+            <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
+              <ambientLight intensity={0.6} />
+              <directionalLight position={[5, 10, 5]} intensity={1} />
+              <Suspense fallback={<ModelLoader />}>
+                <NormalizedGLTFModel key={currentChar.id} url={getModelUrl(currentChar.id)} />
+                <ContactShadows position={[0, -1.5, 0]} opacity={0.3} scale={10} blur={2} far={4} />
+                <Environment preset="city" />
+              </Suspense>
+              <CameraReset charId={currentChar.id} />
+            </Canvas>
+          </CanvasErrorBoundary>
+
+          {/* Per-character wishlist heart */}
+          <button
+            onClick={() => toggleCharacterWishlist(currentChar.id)}
+            className={`absolute top-4 right-4 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center shadow-sm z-10 transition-all ${
+              isCharWishlisted ? 'text-red-500 scale-110' : 'text-gray-400 hover:text-red-500'
+            }`}
+          >
+            <Heart className="w-[18px] h-[18px]" fill={isCharWishlisted ? "currentColor" : "none"} />
+          </button>
+
+          {/* Left/Right arrows */}
+          <button
+            onClick={prevModel}
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-white hover:text-black transition-all shadow-sm z-10"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            onClick={nextModel}
+            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-white hover:text-black transition-all shadow-sm z-10"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+
+          {/* Character name + counter */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-sm rounded-full px-5 py-2 flex items-center gap-3 shadow-sm border border-gray-100 z-10">
+            <span className="text-sm font-bold text-gray-900">{currentChar.name}</span>
+            <span className="text-xs text-gray-400 font-medium">{modelIndex + 1} / {product.characters.length}</span>
+          </div>
         </div>
 
         {/* Right: Details & Actions */}
         <div className="flex flex-col justify-center">
-          <div className="flex justify-between items-start mb-4">
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-gray-900 leading-tight pr-8">
-              {product.name}
-            </h1>
-            <button 
-              onClick={toggleWishlist}
-              className={`transition-colors mt-2 ${
-                isWishlisted ? 'text-red-500 hover:text-red-600' : 'text-gray-400 hover:text-red-500'
-              }`}
-            >
-              <Heart className="w-6 h-6" fill={isWishlisted ? "currentColor" : "none"} />
-            </button>
-          </div>
-          
-          <div className="text-2xl font-semibold text-red-600 mb-2">RM{(product.price * 4.5).toFixed(2)}</div>
-          <div className="text-sm text-red-500/80 mb-8">Free shipping from RM149.00</div>
-          
+          <h1 className="text-2xl md:text-3xl font-display font-bold text-gray-900 leading-tight mb-4">
+            {seriesDisplayName(product.name)}
+          </h1>
+
+          <div className="text-2xl font-bold mb-8" style={{ color: '#85e0e0' }}>RM50.00</div>
+
           <div className="h-px bg-gray-200 w-full mb-8" />
 
           <div className="flex flex-col gap-4 mb-6">
-            <button 
+            <button
               onClick={handleDrawOne}
               className="w-full bg-black text-white h-14 rounded-none font-bold hover:bg-gray-800 transition-colors uppercase tracking-wider text-sm"
             >
               Draw One
             </button>
-            <button 
+            <button
               onClick={handleBuyWholeBox}
               className="w-full bg-white text-black border-2 border-black h-14 rounded-none font-bold hover:bg-gray-50 transition-colors uppercase tracking-wider text-sm"
             >
               Buy Whole Box
             </button>
           </div>
-          
+
           <div className="text-center text-xs text-gray-500 mb-4">
             No duplicates if chosen from the SAME SET
           </div>
@@ -139,116 +254,218 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      {/* Characters List */}
-      <div className="mb-24 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <div className="flex overflow-x-auto gap-6 pb-4 snap-x scrollbar-hide">
-          {product.characters.map((char, idx) => (
-            <div 
-              key={char.id} 
-              className="flex-shrink-0 w-24 flex flex-col items-center gap-3 cursor-pointer group snap-center"
-              onClick={() => setSelectedCharacterIdx(idx)}
-            >
-              <div className="w-20 h-20 rounded-full bg-gray-50 flex items-center justify-center p-2 group-hover:bg-gray-100 transition-colors">
-                <img 
-                  src={char.image} 
-                  alt={char.name} 
-                  className="w-full h-full object-contain mix-blend-multiply drop-shadow-md group-hover:scale-110 transition-transform duration-300"
-                />
-              </div>
-              <span className="text-[10px] text-center font-medium text-gray-600 group-hover:text-black transition-colors line-clamp-2">
-                {char.name.replace(' MOMO', '')}
-              </span>
-            </div>
-          ))}
+      {/* Character Gallery – Circular */}
+      <div className="mb-24">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">Gallery</h3>
+          <div className="h-px flex-1 ml-4 bg-gray-100" />
+        </div>
+        <div style={{ height: 400, position: 'relative' }}>
+          <CircularGallery
+            items={galleryItems}
+            bend={1}
+            textColor="#85e0e0"
+            borderRadius={0.05}
+            scrollSpeed={2}
+            scrollEase={0.05}
+            onItemClick={(idx) => setLightboxIndex(idx)}
+          />
         </div>
       </div>
 
-      {/* Character Preview Modal */}
+      {/* Lightbox — image on a centered card */}
       <AnimatePresence>
-        {selectedCharacterIdx !== null && (
-          <motion.div 
+        {lightboxIndex !== null && (
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#3a3a3a]/95 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[6px]"
+            onClick={() => setLightboxIndex(null)}
+            role="presentation"
           >
-            <button 
-              onClick={() => setSelectedCharacterIdx(null)}
-              className="absolute top-8 right-8 text-white/50 hover:text-white transition-colors"
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(null)}
+              className="absolute right-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/95 text-stone-600 shadow-lg transition-colors hover:bg-white hover:text-stone-900"
+              aria-label="Close gallery"
             >
-              <X className="w-8 h-8" />
-            </button>
-            
-            <div className="absolute top-12 text-white text-2xl font-bold tracking-wider">
-              Pratonton Edisi
-            </div>
-
-            <button 
-              onClick={(e) => { e.stopPropagation(); prevCharacter(); }}
-              className="absolute left-8 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-none flex items-center justify-center text-white transition-colors"
-            >
-              <ChevronLeft className="w-6 h-6" />
+              <X className="h-5 w-5" />
             </button>
 
-            <div className="flex flex-col items-center">
-              <motion.div 
-                key={selectedCharacterIdx}
-                initial={{ scale: 0.8, opacity: 0, y: 20 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.8, opacity: 0, y: -20 }}
-                transition={{ type: "spring", damping: 20, stiffness: 100 }}
-                className="w-64 h-64 md:w-96 md:h-96 relative mb-8"
-              >
-                <img 
-                  src={product.characters[selectedCharacterIdx].image} 
-                  alt={product.characters[selectedCharacterIdx].name}
-                  className="w-full h-full object-contain drop-shadow-2xl"
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((lightboxIndex - 1 + galleryItems.length) % galleryItems.length);
+              }}
+              className="absolute left-2 top-1/2 z-[60] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/95 text-stone-600 shadow-lg transition-colors hover:bg-white hover:text-stone-900 sm:left-4 sm:flex"
+              aria-label="Previous image"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((lightboxIndex + 1) % galleryItems.length);
+              }}
+              className="absolute right-2 top-1/2 z-[60] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/95 text-stone-600 shadow-lg transition-colors hover:bg-white hover:text-stone-900 sm:right-4 sm:flex"
+              aria-label="Next image"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+
+            <motion.div
+              key={lightboxIndex}
+              initial={{ scale: 0.92, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.92, opacity: 0, y: 12 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 340 }}
+              className="relative w-full max-w-[min(92vw,28rem)] rounded-[1.25rem] border border-white/80 bg-white/95 p-2 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,0,0,0.04)_inset] backdrop-blur-md md:max-w-[min(92vw,36rem)] md:p-2.5"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Gallery preview, image ${lightboxIndex + 1} of ${galleryItems.length}`}
+            >
+              <div className="relative flex items-center justify-center overflow-hidden rounded-[0.875rem] bg-gradient-to-b from-stone-50 to-stone-100/90 ring-1 ring-stone-200/70">
+                <img
+                  src={galleryItems[lightboxIndex].image}
+                  alt=""
+                  className="max-h-[min(72vh,560px)] w-full object-contain"
                 />
-              </motion.div>
-              
-              <motion.div 
-                key={`text-${selectedCharacterIdx}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-center"
-              >
-                <h3 className="text-white text-xl font-bold mb-2">
-                  {product.characters[selectedCharacterIdx].name.replace(' MOMO', '')}
-                </h3>
-                <div className="text-white/60 font-medium tracking-widest">
-                  {selectedCharacterIdx + 1}/{product.characters.length}
-                </div>
-              </motion.div>
-            </div>
+                {galleryItems.length > 1 ? (
+                  <span
+                    className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-stone-900/70 px-2.5 py-1 text-[11px] font-medium tabular-nums tracking-wide text-white/95 shadow-sm backdrop-blur-[2px]"
+                    aria-hidden
+                  >
+                    {lightboxIndex + 1} / {galleryItems.length}
+                  </span>
+                ) : null}
+              </div>
 
-            <button 
-              onClick={(e) => { e.stopPropagation(); nextCharacter(); }}
-              className="absolute right-8 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-none flex items-center justify-center text-white transition-colors"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
+              <div className="flex justify-between gap-2 border-t border-stone-100/90 bg-white/90 px-2 py-1.5 sm:hidden">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((lightboxIndex - 1 + galleryItems.length) % galleryItems.length);
+                  }}
+                  className="flex flex-1 items-center justify-center rounded-lg py-2 text-sm font-medium text-stone-600 hover:bg-stone-50"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((lightboxIndex + 1) % galleryItems.length);
+                  }}
+                  className="flex flex-1 items-center justify-center rounded-lg py-2 text-sm font-medium text-stone-600 hover:bg-stone-50"
+                >
+                  Next
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Character Stories */}
+      <section className="max-w-6xl mx-auto pt-16 pb-12">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gray-300 mb-2">
+              {seriesDisplayName(product.name)}
+            </p>
+            <h2 className="text-2xl md:text-3xl font-display font-bold text-gray-900 tracking-wide">
+              Character Stories
+            </h2>
+          </div>
+          <div className="flex gap-1.5">
+            {product.characters.map((char, idx) => (
+              <button
+                key={char.id}
+                onClick={() => setStoryIndex(idx)}
+                className={`px-4 py-1.5 text-[13px] font-semibold transition-all ${
+                  storyIndex === idx
+                    ? 'text-gray-900 border-b-2'
+                    : 'text-gray-400 hover:text-gray-600 border-b-2 border-transparent'
+                }`}
+                style={storyIndex === idx ? { borderColor: '#85e0e0' } : undefined}
+              >
+                {char.name.replace(' MOMO', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={storyIndex}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3 }}
+            className="grid md:grid-cols-[1fr_280px] gap-16 items-start"
+          >
+            {/* Left – Story */}
+            <div className="pt-2">
+              <h3 className="text-3xl font-bold text-gray-900 mb-1 tracking-tight leading-snug">{storyChar.name}</h3>
+              <p className="text-[13px] text-gray-400 italic tracking-wide mb-4">
+                {{
+                  'c1-luna': 'The Heiress of the Beaded Silence',
+                  'c2-stella': 'The Phoenix of the Crimson Horizon',
+                  'c3-nova': 'The Guardian of the Gilded Peaks',
+                  'c4-aurora': 'The Weaver of the Azure Void',
+                  'c5-fern': 'The Shadow at the Gate',
+                  'c6-rafflesia': 'The Voice Behind the Screen',
+                }[storyChar.id] ?? ''}
+              </p>
+              <div className="w-10 h-[2px] rounded-full mb-6" style={{ backgroundColor: '#85e0e0' }} />
+              <div className="space-y-4 text-gray-500 leading-[1.9] text-[15px]">
+                {storyChar.story
+                  .split(/\n\n+/)
+                  .map((block) => block.trim())
+                  .filter(Boolean)
+                  .map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+              </div>
+            </div>
+
+            {/* Right – Image */}
+            <div className="flex justify-center">
+              <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden">
+                <img
+                  src={storyChar.image}
+                  alt={storyChar.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </section>
+
       {/* Box Selection Modal */}
       <AnimatePresence>
         {isBoxModalOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           >
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               className="bg-[#fdfbf7] w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
-              {/* Header */}
               <div className="relative p-6 text-center border-b border-gray-200 bg-white">
-                <button 
+                <button
                   onClick={() => setIsBoxModalOpen(false)}
                   className="absolute right-6 top-6 text-gray-400 hover:text-black transition-colors"
                 >
@@ -258,31 +475,28 @@ export default function ProductDetail() {
                 <p className="text-sm text-gray-500">No duplicates if chosen from the SAME SET</p>
               </div>
 
-              {/* Grid */}
               <div className="p-8 overflow-y-auto bg-[#fdfbf7]">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {Array.from({ length: boxCount }).map((_, idx) => {
                     const isSelected = selectedBoxes.includes(idx);
                     return (
-                      <div 
+                      <div
                         key={idx}
                         onClick={() => toggleBoxSelection(idx)}
                         className={`relative aspect-[4/3] border-2 cursor-pointer transition-all duration-200 flex flex-col items-center justify-center ${
-                          isSelected 
-                            ? 'border-black bg-[#fffdf5]' 
+                          isSelected
+                            ? 'border-black bg-[#fffdf5]'
                             : 'border-gray-200 bg-white hover:border-gray-300'
                         }`}
                       >
                         <div className="absolute top-0 left-0 bg-black text-white text-xs font-bold px-3 py-1">
                           {idx + 1}
                         </div>
-                        
                         <div className={`absolute top-3 right-3 w-5 h-5 rounded-full border flex items-center justify-center ${
                           isSelected ? 'border-black bg-black' : 'border-gray-300'
                         }`}>
                           {isSelected && <Check className="w-3 h-3 text-white" />}
                         </div>
-
                         <span className={`text-sm font-medium ${isSelected ? 'text-black' : 'text-gray-500'}`}>
                           Select & Shake
                         </span>
@@ -292,7 +506,6 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* Footer */}
               <div className="p-6 bg-white border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <label className="flex items-center gap-3 cursor-pointer group">
                   <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
@@ -300,8 +513,8 @@ export default function ProductDetail() {
                   }`}>
                     {selectedBoxes.length === boxCount && <Check className="w-3 h-3 text-white" />}
                   </div>
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     className="hidden"
                     checked={selectedBoxes.length === boxCount}
                     onChange={handleSelectAll}
@@ -316,7 +529,7 @@ export default function ProductDetail() {
                       RM{(product.price * 4.5 * selectedBoxes.length).toFixed(2)}
                     </span>
                   </div>
-                  <button 
+                  <button
                     onClick={handleBuyNow}
                     disabled={selectedBoxes.length === 0}
                     className="flex-1 sm:flex-none bg-black text-white px-8 py-3 font-bold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wider text-sm"
@@ -329,45 +542,6 @@ export default function ProductDetail() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Character Stories Section */}
-      <section className="max-w-5xl mx-auto px-6 py-32 border-t border-gray-200 mt-24">
-        <div className="text-center mb-20">
-          <h2 className="text-3xl md:text-4xl font-serif font-bold text-gray-900 tracking-wide">
-            {product.name.split(' ')[0]} - {product.name}
-          </h2>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-16 items-center mb-24">
-          <div className="order-2 md:order-1">
-            <div className="text-gray-700 leading-relaxed space-y-6 text-base md:text-[15px]">
-              <p>
-                In a world above the clouds, where stars are born and dreams take flight, 
-                lives a group of celestial guardians.
-              </p>
-              <p>
-                Every night, they gather stardust to weave into wishes for the children 
-                sleeping below. This series captures these guardians in their 
-                most magical moments, adorned in cosmic attire and carrying the hopes of 
-                the universe.
-              </p>
-            </div>
-          </div>
-          <div className="order-1 md:order-2 flex flex-col items-center">
-            <div className="w-full max-w-sm aspect-square mb-8 relative">
-              <img 
-                src={product.image} 
-                alt={product.name}
-                className="w-full h-full object-contain mix-blend-multiply drop-shadow-2xl"
-              />
-            </div>
-            <button className="px-10 py-2.5 border border-gray-300 rounded-full text-sm font-medium text-gray-500 hover:border-gray-400 hover:text-gray-900 transition-colors bg-white shadow-sm">
-              Rotate View
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
-
