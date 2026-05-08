@@ -1,16 +1,14 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Heart, Minus, Plus } from 'lucide-react';
 import Placeholder from '../components/Placeholder';
 import HoverZoomImage from '../components/HoverZoomImage';
-import { keychainProducts, phoneCaseProducts, type AccessoryItem } from '../data/accessories';
+import { type AccessoryItem } from '../data/accessories';
+import { useAccessories } from '../context/AccessoriesContext';
+import { useStore } from '../store/useStore';
+import AuthModal from '../components/AuthModal';
 
 type Kind = 'phone-case' | 'keychain';
-
-const lists: Record<Kind, AccessoryItem[]> = {
-  'phone-case': phoneCaseProducts,
-  keychain: keychainProducts,
-};
 
 const listPaths: Record<Kind, string> = {
   'phone-case': '/category/phone-case',
@@ -36,7 +34,8 @@ function galleryFor(product: AccessoryItem): string[] {
 
 export default function AccessoryDetail({ kind }: { kind: Kind }) {
   const { id } = useParams<{ id: string }>();
-  const list = lists[kind];
+  const { phoneCases, keychains } = useAccessories();
+  const list = kind === 'phone-case' ? phoneCases : keychains;
   const product = id ? list.find((p) => p.id === id) : undefined;
 
   const gallery = useMemo(() => (product ? galleryFor(product) : []), [product]);
@@ -46,6 +45,32 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
   const [variantId, setVariantId] = useState('');
   const [qty, setQty] = useState(1);
   const [favorited, setFavorited] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const { addAccessoryToCart, showToast, user } = useStore();
+  const navigate = useNavigate();
+
+  const handleAddToCart = () => {
+    if (variants && variants.length > 0 && !variantId) {
+      showToast('Please select a variant first', 'error');
+      return;
+    }
+    addAccessoryToCart({ accessoryId: product!.id, kind, variantId, quantity: qty });
+    showToast(`${product!.title} added to cart`, 'success');
+    navigate('/cart');
+  };
+
+  const handleBuyNow = () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (variants && variants.length > 0 && !variantId) {
+      showToast('Please select a variant first', 'error');
+      return;
+    }
+    addAccessoryToCart({ accessoryId: product!.id, kind, variantId, quantity: qty });
+    navigate('/checkout');
+  };
 
   useEffect(() => {
     if (!product) return;
@@ -67,6 +92,7 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
     'text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400 transition-colors hover:text-stone-700';
 
   return (
+    <>
     <div className="min-h-screen pt-24 pb-14 md:pt-28 md:pb-20">
       <div className="layout-prose">
         <div className="mx-auto w-full max-w-[1100px]">
@@ -199,18 +225,20 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
                   </div>
 
                   <div className="mt-9 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-                    <Link
-                      to="/cart"
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
                       className="flex h-12 items-center justify-center bg-stone-900 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-stone-800"
                     >
                       Add to cart
-                    </Link>
-                    <Link
-                      to="/checkout"
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
                       className="flex h-12 items-center justify-center bg-[#5ecfcf] text-center text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#4ab8b8]"
                     >
                       Buy now
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -232,5 +260,7 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
         </div>
       </div>
     </div>
+    <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+    </>
   );
 }

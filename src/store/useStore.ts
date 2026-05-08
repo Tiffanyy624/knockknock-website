@@ -27,6 +27,7 @@ export interface Series {
 }
 
 export interface User {
+  uid: string;
   name: string;
   email: string;
   phone: string;
@@ -35,47 +36,116 @@ export interface User {
   country: string;
 }
 
+export interface SavedAddress {
+  id: string;
+  label: string; // "Home", "Office", etc.
+  recipientName: string;
+  phone: string;
+  addressLine: string;
+  city: string;
+  postcode: string;
+  country: string;
+  isDefault: boolean;
+}
+
 export interface OrderItem {
   id: string;
   seriesId: string;
   date: string;
   status: 'to-unbox' | 'unboxed';
+  shippingStatus?: 'processing' | 'shipped' | 'delivered';
   characterId?: string;
+  price?: number;
+}
+
+export interface AccessoryCartItem {
+  accessoryId: string;
+  kind: 'phone-case' | 'keychain';
+  variantId: string;
+  quantity: number;
 }
 
 interface StoreState {
   user: User | null;
+  isAdmin: boolean;
+  authReady: boolean;
+  seriesOverrides: Record<string, { price?: number; featured?: boolean }>;
   cart: { seriesId: string; quantity: number }[];
+  accessoryCart: AccessoryCartItem[];
   collection: string[]; // Character IDs
   wishlist: string[]; // Series IDs
   characterWishlist: string[]; // Character IDs
   orders: OrderItem[]; // Purchased boxes
+  savedAddresses: SavedAddress[];
+  toasts: { id: string; message: string; type: 'success' | 'error' | 'info' }[];
   login: (user: User) => void;
   logout: () => void;
+  setAdmin: (val: boolean) => void;
+  setAuthReady: () => void;
+  setSeriesOverrides: (overrides: Record<string, { price?: number; featured?: boolean }>) => void;
+  setSeriesOverride: (seriesId: string, data: { price?: number; featured?: boolean }) => void;
   updateProfile: (data: Partial<User>) => void;
   addToCart: (seriesId: string, quantity: number) => void;
   removeFromCart: (seriesId: string) => void;
   updateQuantity: (seriesId: string, quantity: number) => void;
   clearCart: () => void;
-  placeOrder: () => void;
+  addAccessoryToCart: (item: AccessoryCartItem) => void;
+  removeFromAccessoryCart: (accessoryId: string, variantId: string) => void;
+  updateAccessoryQuantity: (accessoryId: string, variantId: string, quantity: number) => void;
+  clearAccessoryCart: () => void;
+  placeOrder: (priceMap: Record<string, number>) => void;
+  cancelOrder: (orderId: string) => void;
   unboxItem: (orderId: string, characterId: string) => void;
   unlockCharacter: (characterId: string) => void;
   addToWishlist: (seriesId: string) => void;
   removeFromWishlist: (seriesId: string) => void;
   toggleCharacterWishlist: (characterId: string) => void;
+  addSavedAddress: (addr: Omit<SavedAddress, 'id'>) => void;
+  updateSavedAddress: (id: string, data: Partial<SavedAddress>) => void;
+  deleteSavedAddress: (id: string) => void;
+  setDefaultAddress: (id: string) => void;
+  showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  dismissToast: (id: string) => void;
 }
 
 export const useStore = create<StoreState>()(
   persist(
     (set) => ({
       user: null,
+      isAdmin: false,
+      authReady: false,
+      seriesOverrides: {},
       cart: [],
+      accessoryCart: [],
       collection: [],
       wishlist: [],
       characterWishlist: [],
       orders: [],
+      savedAddresses: [],
+      toasts: [],
       login: (user) => set({ user }),
-      logout: () => set({ user: null }),
+      logout: () =>
+        set({
+          user: null,
+          isAdmin: false,
+          cart: [],
+          accessoryCart: [],
+          orders: [],
+          collection: [],
+          wishlist: [],
+          characterWishlist: [],
+          savedAddresses: [],
+        }),
+      setAdmin: (val) => set({ isAdmin: val }),
+      setAuthReady: () => set({ authReady: true }),
+      setSeriesOverrides: (overrides) => set({ seriesOverrides: overrides }),
+      setSeriesOverride: (seriesId, data) =>
+        set((state) => ({
+          seriesOverrides: {
+            ...state.seriesOverrides,
+            [seriesId]: { ...state.seriesOverrides[seriesId], ...data },
+          },
+        })),
       updateProfile: (data) => 
         set((state) => ({ 
           user: state.user ? { ...state.user, ...data } : null 
@@ -107,7 +177,38 @@ export const useStore = create<StoreState>()(
           ),
         })),
       clearCart: () => set({ cart: [] }),
-      placeOrder: () =>
+      addAccessoryToCart: (item) =>
+        set((state) => {
+          const existing = state.accessoryCart.find(
+            (i) => i.accessoryId === item.accessoryId && i.variantId === item.variantId
+          );
+          if (existing) {
+            return {
+              accessoryCart: state.accessoryCart.map((i) =>
+                i.accessoryId === item.accessoryId && i.variantId === item.variantId
+                  ? { ...i, quantity: i.quantity + item.quantity }
+                  : i
+              ),
+            };
+          }
+          return { accessoryCart: [...state.accessoryCart, item] };
+        }),
+      removeFromAccessoryCart: (accessoryId, variantId) =>
+        set((state) => ({
+          accessoryCart: state.accessoryCart.filter(
+            (i) => !(i.accessoryId === accessoryId && i.variantId === variantId)
+          ),
+        })),
+      updateAccessoryQuantity: (accessoryId, variantId, quantity) =>
+        set((state) => ({
+          accessoryCart: state.accessoryCart.map((i) =>
+            i.accessoryId === accessoryId && i.variantId === variantId
+              ? { ...i, quantity: Math.max(1, quantity) }
+              : i
+          ),
+        })),
+      clearAccessoryCart: () => set({ accessoryCart: [] }),
+      placeOrder: (priceMap) =>
         set((state) => {
           const newOrders = state.cart.flatMap((item) =>
             Array.from({ length: item.quantity }).map(() => ({
@@ -115,13 +216,20 @@ export const useStore = create<StoreState>()(
               seriesId: item.seriesId,
               date: new Date().toISOString(),
               status: 'to-unbox' as const,
+              shippingStatus: 'processing' as const,
+              price: priceMap[item.seriesId] ?? 0,
             }))
           );
           return {
             cart: [],
+            accessoryCart: [],
             orders: [...state.orders, ...newOrders],
           };
         }),
+      cancelOrder: (orderId) =>
+        set((state) => ({
+          orders: state.orders.filter((o) => o.id !== orderId),
+        })),
       unboxItem: (orderId, characterId) =>
         set((state) => ({
           orders: state.orders.map((order) =>
@@ -155,9 +263,66 @@ export const useStore = create<StoreState>()(
             ? state.characterWishlist.filter((id) => id !== characterId)
             : [...state.characterWishlist, characterId],
         })),
+      addSavedAddress: (addr) =>
+        set((state) => {
+          const isFirst = state.savedAddresses.length === 0;
+          const willBeDefault = isFirst || addr.isDefault;
+          const newAddr: SavedAddress = {
+            ...addr,
+            id: Math.random().toString(36).substring(2, 11),
+            isDefault: willBeDefault,
+          };
+          const base = willBeDefault
+            ? state.savedAddresses.map((a) => ({ ...a, isDefault: false }))
+            : state.savedAddresses;
+          return { savedAddresses: [...base, newAddr] };
+        }),
+      updateSavedAddress: (id, data) =>
+        set((state) => {
+          if (data.isDefault) {
+            return {
+              savedAddresses: state.savedAddresses.map((a) =>
+                a.id === id ? { ...a, ...data } : { ...a, isDefault: false }
+              ),
+            };
+          }
+          return {
+            savedAddresses: state.savedAddresses.map((a) =>
+              a.id === id ? { ...a, ...data } : a
+            ),
+          };
+        }),
+      deleteSavedAddress: (id) =>
+        set((state) => {
+          const remaining = state.savedAddresses.filter((a) => a.id !== id);
+          if (remaining.length > 0 && !remaining.some((a) => a.isDefault)) {
+            return { savedAddresses: remaining.map((a, i) => ({ ...a, isDefault: i === 0 })) };
+          }
+          return { savedAddresses: remaining };
+        }),
+      setDefaultAddress: (id) =>
+        set((state) => ({
+          savedAddresses: state.savedAddresses.map((a) => ({
+            ...a,
+            isDefault: a.id === id,
+          })),
+        })),
+      showToast: (message, type = 'success') =>
+        set((state) => {
+          const id = Math.random().toString(36).substring(2, 11);
+          return { toasts: [...state.toasts, { id, message, type }] };
+        }),
+      dismissToast: (id) =>
+        set((state) => ({
+          toasts: state.toasts.filter((t) => t.id !== id),
+        })),
     }),
     {
       name: 'momo-blind-box-storage',
+      partialize: (state) => {
+        const { toasts: _toasts, authReady: _authReady, seriesOverrides: _seriesOverrides, ...rest } = state;
+        return rest;
+      },
     }
   )
 );

@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Placeholder from '../components/Placeholder';
-import { keychainProducts } from '../data/accessories';
+import { useAccessories } from '../context/AccessoriesContext';
 
 export default function Keychain() {
+  const { keychains: keychainProducts } = useAccessories();
   return (
     <div className="min-h-screen pt-32 pb-24">
       <div className="mx-auto max-w-7xl px-6">

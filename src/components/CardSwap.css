@@ -4,15 +4,19 @@
   left: 50%;
   transform: translateX(-50%);
   transform-origin: center bottom;
-  perspective: 1200px;
+  perspective: 900px;
+  perspective-origin: 50% 100%;
   overflow: visible;
+  /* Own compositor layer — prevents jank from surrounding repaints */
+  isolation: isolate;
+  contain: style layout;
 }
 
 .card {
   position: absolute;
   top: 50%;
   left: 50%;
-  border-radius: 22px;
+  border-radius: 20px;
   overflow: hidden;
   transform-style: preserve-3d;
   will-change: transform;
@@ -20,16 +24,13 @@
   -webkit-backface-visibility: hidden;
   cursor: pointer;
   user-select: none;
-  box-shadow:
-    0 24px 48px -16px rgba(28, 25, 23, 0.14),
-    0 10px 24px -10px rgba(28, 25, 23, 0.1),
-    0 0 0 1px rgba(255, 255, 255, 0.45) inset;
-  border: 1px solid rgba(120, 113, 108, 0.12);
+  /* Single composited shadow — much cheaper than triple-layer */
+  box-shadow: 0 24px 48px -10px rgba(0, 0, 0, 0.22);
 }
 
 @media (max-width: 768px) {
   .card-swap-container {
-    transform: translateX(-50%) scale(0.88);
+    transform: translateX(-50%) scale(0.9);
   }
 }
 

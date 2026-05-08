@@ -1,26 +1,27 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { productsData } from '../data/products';
+import { useProducts } from '../hooks/useProducts';
 import { Search, ArrowRight, Boxes } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 export default function Shop() {
+  const products = useProducts();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return productsData;
-    return productsData.filter(
+    if (!q) return products;
+    return products.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.description.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, products]);
 
   const totalChars = useMemo(
-    () => productsData.reduce((n, s) => n + (s.characters?.length ?? 0), 0),
-    [],
+    () => products.reduce((n, s) => n + (s.characters?.length ?? 0), 0),
+    [products],
   );
 
   return (
@@ -49,7 +50,7 @@ export default function Shop() {
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium text-stone-600">
                   <Boxes className="h-3.5 w-3.5 text-[#5ecfcf]" strokeWidth={2} />
-                  {productsData.length} series
+                  {products.length} series
                 </span>
                 <span className="inline-flex items-center rounded-full border border-stone-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium text-stone-600">
                   {totalChars} characters
@@ -104,12 +105,34 @@ export default function Shop() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="aspect-square w-full overflow-hidden rounded-2xl bg-white p-3 ring-1 ring-stone-100">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-white p-3 ring-1 ring-stone-100">
                       <img
                         src={series.image}
                         alt={series.name}
                         className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
                       />
+                      {/* Dark reveal overlay */}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0c0c0c]/92 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-xl">
+                        <p className="font-display font-bold tracking-widest uppercase text-[#85e0e0] text-sm">
+                          {series.characters.length} Characters
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-1.5 px-4">
+                          {(['Secret', 'Rare', 'Common'] as const).map(rarity => {
+                            const count = series.characters.filter(c => c.rarity === rarity).length;
+                            if (!count) return null;
+                            return (
+                              <span key={rarity} className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                rarity === 'Secret' ? 'bg-yellow-400/15 text-yellow-400 ring-1 ring-yellow-400/25' :
+                                rarity === 'Rare'   ? 'bg-purple-400/15 text-purple-300 ring-1 ring-purple-400/25' :
+                                'bg-white/8 text-white/50 ring-1 ring-white/15'
+                              }`}>
+                                {count} {rarity}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <p className="text-white/30 text-[9px] tracking-[0.3em] uppercase mt-1">Tap to explore</p>
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-5 pt-4 md:p-6">
@@ -119,9 +142,11 @@ export default function Shop() {
                     <p className="mt-2 line-clamp-4 flex-1 whitespace-pre-line text-[13px] leading-relaxed text-stone-600">
                       {series.description}
                     </p>
-                    <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-4 text-sm font-semibold text-[#2d8a8a]">
-                      <span>Open series</span>
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-4">
+                      <span className="text-base font-bold text-stone-900">RM{series.price.toFixed(2)}</span>
+                      <span className="flex items-center gap-1 text-sm font-semibold text-[#2d8a8a]">
+                        Open series <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                      </span>
                     </div>
                   </div>
                 </Link>

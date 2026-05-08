@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import confetti from 'canvas-confetti';
 import { useStore } from '../store/useStore';
-import { productsData } from '../data/products';
+import { syncUnboxToGlobal } from '../lib/adminService';
+import { useProducts } from '../hooks/useProducts';
 import { motion, AnimatePresence } from 'motion/react';
 import { PackageOpen, Sparkles, X } from 'lucide-react';
 
 export default function Unboxing() {
-  const { orders, unboxItem } = useStore();
+  const products = useProducts();
+  const { orders, unboxItem, showToast } = useStore();
   
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [unboxingState, setUnboxingState] = useState<'idle' | 'shaking' | 'opening' | 'revealed'>('idle');
@@ -19,7 +23,7 @@ export default function Unboxing() {
     setActiveOrderId(orderId);
     setUnboxingState('shaking');
     
-    const series = productsData.find(p => p.id === seriesId);
+    const series = products.find(p => p.id === seriesId);
     if (!series) return;
 
     // Simulate random pull
@@ -45,6 +49,20 @@ export default function Unboxing() {
       setTimeout(() => {
         setUnboxingState('revealed');
         unboxItem(orderId, selectedChar.id);
+        syncUnboxToGlobal(orderId, selectedChar.id);
+        showToast(`You got ${selectedChar.name}! (${selectedChar.rarity})`, selectedChar.rarity === 'Secret' ? 'success' : 'info');
+        if (selectedChar.rarity !== 'Common') {
+          setTimeout(() => {
+            confetti({
+              particleCount: selectedChar.rarity === 'Secret' ? 200 : 100,
+              spread: selectedChar.rarity === 'Secret' ? 120 : 80,
+              origin: { y: 0.5 },
+              colors: selectedChar.rarity === 'Secret'
+                ? ['#a855f7', '#ec4899', '#fbbf24', '#ffffff']
+                : ['#85e0e0', '#fbbf24', '#ffffff'],
+            });
+          }, 400);
+        }
       }, 1500);
     }, 2000);
   };
@@ -73,9 +91,9 @@ export default function Unboxing() {
             <PackageOpen className="w-16 h-16 text-gray-600 mx-auto mb-6" />
             <h2 className="text-2xl font-bold mb-4">No boxes to open</h2>
             <p className="text-gray-400 mb-8">Head to the shop to get some blind boxes!</p>
-            <a href="/product" className="inline-block bg-white text-black px-8 py-4 rounded-full font-bold hover:bg-gray-200 transition-colors">
+            <Link to="/product" className="inline-block bg-white text-black px-8 py-4 rounded-full font-bold hover:bg-gray-200 transition-colors">
               Go to Shop
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="space-y-16">
@@ -88,7 +106,7 @@ export default function Unboxing() {
                 </h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                   {toUnbox.map((order) => {
-                    const series = productsData.find(p => p.id === order.seriesId);
+                    const series = products.find(p => p.id === order.seriesId);
                     if (!series) return null;
                     
                     return (
@@ -122,7 +140,7 @@ export default function Unboxing() {
                 </h2>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 opacity-70">
                   {unboxed.map((order) => {
-                    const series = productsData.find(p => p.id === order.seriesId);
+                    const series = products.find(p => p.id === order.seriesId);
                     const character = series?.characters.find(c => c.id === order.characterId);
                     if (!series || !character) return null;
                     
@@ -150,7 +168,7 @@ export default function Unboxing() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-xl"
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-black/95 backdrop-blur-xl"
           >
             {/* Close Button (only visible when revealed) */}
             {unboxingState === 'revealed' && (
@@ -259,6 +277,23 @@ export default function Unboxing() {
                         <p className="text-sm text-gray-400 leading-relaxed line-clamp-2">
                           {revealedCharacter.story}
                         </p>
+                        <div className="flex gap-3 mt-4">
+                          <Link
+                            to="/collection"
+                            onClick={handleClose}
+                            className="flex-1 py-2.5 bg-[#85e0e0] text-black text-xs font-bold rounded-full text-center hover:bg-[#6bd6d6] transition-colors"
+                          >
+                            View Collection
+                          </Link>
+                          {toUnbox.length > 0 && (
+                            <button
+                              onClick={handleClose}
+                              className="flex-1 py-2.5 bg-white/10 text-white text-xs font-bold rounded-full hover:bg-white/20 transition-colors"
+                            >
+                              Unbox Another
+                            </button>
+                          )}
+                        </div>
                       </motion.div>
                     </div>
                   </div>

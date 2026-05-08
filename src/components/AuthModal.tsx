@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ChevronDown } from 'lucide-react';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+} from 'firebase/auth';
 import { useStore } from '../store/useStore';
+import { formatFirebaseAuthError } from '../lib/firebaseAuthErrors';
+import { auth } from '../firebaseApp';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -17,180 +25,352 @@ const COUNTRIES = [
   { code: 'US', name: 'United States', flag: 'https://flagcdn.com/w20/us.png' },
 ];
 
+const DIAMOND_BG = {
+  backgroundImage: [
+    'repeating-linear-gradient(45deg,rgba(255,255,255,0.028) 0px,rgba(255,255,255,0.028) 1px,transparent 1px,transparent 50%)',
+    'repeating-linear-gradient(-45deg,rgba(255,255,255,0.028) 0px,rgba(255,255,255,0.028) 1px,transparent 1px,transparent 50%)',
+  ].join(','),
+  backgroundSize: '28px 28px',
+};
+
+const inputCls =
+  'w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 transition-all focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/10';
+
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
-  const [inputValue, setInputValue] = useState('');
+  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('signup');
+  const [view, setView] = useState<'auth' | 'reset'>('auth');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [selectedCountry, setSelectedCountry] = useState(COUNTRIES[0]);
-  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
-  
+  const [isCountryOpen, setIsCountryOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
   const login = useStore((state) => state.login);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    setLoading(false);
+    setView('auth');
+    setResetSent(false);
+  }, [isOpen, activeTab]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Clear all input fields when the modal is closed
+  useEffect(() => {
+    if (isOpen) return;
+    setEmail('');
+    setPassword('');
+    setDisplayName('');
+  }, [isOpen]);
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim()) return;
-
-    // Mock login/signup
-    login({
-      name: 'Tiffany Yew',
-      email: inputValue.includes('@') ? inputValue : '',
-      phone: !inputValue.includes('@') ? inputValue : '',
-      gender: 'Female',
-      address: '',
-      country: selectedCountry.name,
-    });
-    
-    onClose();
+    if (!email.trim()) { setError('Enter your email address first.'); return; }
+    setLoading(true);
+    setError(null);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setResetSent(true);
+    } catch {
+      setError('Could not send reset email. Check the address and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) { setError('Please enter email and password.'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    setError(null);
+    setLoading(true);
+    try {
+      if (activeTab === 'signup') {
+        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+        const name = displayName.trim() || trimmedEmail.split('@')[0] || 'Member';
+        try { await updateProfile(cred.user, { displayName: name }); } catch { /* optional */ }
+        login({ uid: cred.user.uid, name, email: cred.user.email ?? trimmedEmail, phone: '', gender: '', address: '', country: selectedCountry.name });
+        onClose(); setEmail(''); setPassword(''); setDisplayName('');
+      } else {
+        const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        const u = cred.user;
+        login({ uid: u.uid, name: u.displayName || u.email?.split('@')[0] || 'Member', email: u.email || trimmedEmail, phone: u.phoneNumber || '', gender: '', address: '', country: 'Malaysia' });
+        onClose(); setEmail(''); setPassword('');
+      }
+    } catch (err: unknown) {
+      setError(formatFirebaseAuthError(err, activeTab === 'signup'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
 
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/55 backdrop-blur-sm"
         />
 
-        {/* Modal Content */}
+        {/* Modal */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.97, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-[480px] bg-white rounded-3xl shadow-2xl overflow-visible"
+          exit={{ opacity: 0, scale: 0.97, y: 16 }}
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 flex w-full max-w-[800px] overflow-hidden rounded-3xl shadow-2xl"
+          style={{ minHeight: 520 }}
         >
-          <button
-            onClick={onClose}
-            className="absolute right-6 top-6 text-gray-400 hover:text-black transition-colors z-10"
+
+          {/* ── Left brand panel ─────────────────────────────── */}
+          <div
+            className="relative hidden flex-col justify-between bg-[#0c0c0a] p-10 md:flex md:w-[42%]"
+            style={DIAMOND_BG}
           >
-            <X className="w-6 h-6" />
-          </button>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/60 via-transparent to-[#0c0c0a]/80" aria-hidden />
 
-          <div className="p-10 pt-12">
-            <div className="text-center mb-8">
-              <h2 className="text-4xl font-display font-bold text-black mb-3 tracking-tight">Welcome</h2>
-              <p className="text-black font-semibold text-lg">Sign up or log in to continue</p>
+            {/* Logo */}
+            <div className="relative z-10">
+              <span className="font-logo text-xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
+                KNOCKKNOCK
+              </span>
             </div>
 
-            {/* Toggle Switch */}
-            <div className="bg-[#f0f0f0] p-1.5 rounded-full flex mb-10 relative max-w-[280px] mx-auto">
-              <div 
-                className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] bg-white rounded-full shadow-sm transition-transform duration-300 ease-out ${
-                  activeTab === 'login' ? 'translate-x-[calc(100%+6px)]' : 'translate-x-0'
-                }`}
-              />
-              <button
-                onClick={() => setActiveTab('signup')}
-                className={`flex-1 py-2.5 text-base font-semibold z-10 transition-colors ${
-                  activeTab === 'signup' ? 'text-black' : 'text-gray-500'
-                }`}
-              >
-                Sign up
-              </button>
-              <button
-                onClick={() => setActiveTab('login')}
-                className={`flex-1 py-2.5 text-base font-semibold z-10 transition-colors ${
-                  activeTab === 'login' ? 'text-black' : 'text-gray-500'
-                }`}
-              >
-                Login
-              </button>
+            {/* Tagline */}
+            <div className="relative z-10">
+              <p className="font-serif text-[1.65rem] italic leading-[1.25] text-white/80">
+                "Collect the<br />soul of<br />Malaysia."
+              </p>
+              <div className="mt-5 h-px w-10 bg-[#85e0e0]/40" />
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.45em] text-white/22">
+                Malaysian Heritage Collectibles
+              </p>
             </div>
+          </div>
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4 mb-10">
-              {/* Country Selector */}
-              <div className="relative">
-                <div 
-                  onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
-                  className="relative flex items-center border border-gray-300 rounded-full px-6 py-4 bg-white hover:border-gray-400 transition-colors cursor-pointer"
+          {/* ── Right form panel ─────────────────────────────── */}
+          <div className="relative flex flex-1 flex-col justify-center bg-white px-8 py-10 md:px-10">
+
+            {/* Close */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-800"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            {/* ── Reset Password View ── */}
+            {view === 'reset' && (
+              <div className="w-full max-w-sm mx-auto">
+                <button
+                  onClick={() => { setView('auth'); setError(null); setResetSent(false); }}
+                  className="mb-6 flex items-center gap-1 text-xs font-bold text-stone-400 transition-colors hover:text-stone-800"
                 >
-                  <img src={selectedCountry.flag} alt={selectedCountry.name} className="w-6 h-4 object-cover mr-3 rounded-sm" />
-                  <span className="flex-1 text-black font-medium">{selectedCountry.name}</span>
-                  <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${isCountryDropdownOpen ? 'rotate-180' : ''}`} />
+                  ← Back
+                </button>
+                <h2 className="font-display text-2xl font-bold text-stone-900">Reset password</h2>
+                <p className="mt-1.5 text-[13px] text-stone-500">We'll send a reset link to your inbox.</p>
+
+                {resetSent ? (
+                  <div className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 text-center">
+                    <p className="font-bold text-green-700">Email sent!</p>
+                    <p className="mt-1 text-sm text-green-600">Check your inbox and follow the link.</p>
+                    <button
+                      onClick={() => { setView('auth'); setResetSent(false); }}
+                      className="mt-4 text-sm font-bold text-stone-800 underline"
+                    >
+                      Back to login
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handlePasswordReset} className="mt-8 space-y-4">
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="Your email address"
+                      required
+                      className={inputCls}
+                    />
+                    {error && <p className="text-xs text-red-600">{error}</p>}
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full rounded-xl bg-stone-900 py-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-700 disabled:opacity-50"
+                    >
+                      {loading ? 'Sending…' : 'Send reset link'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {/* ── Auth View ── */}
+            {view === 'auth' && (
+              <div className="w-full max-w-sm mx-auto">
+
+                {/* Heading */}
+                <div className="mb-7">
+                  <h2 className="font-display text-2xl font-bold text-stone-900">
+                    {activeTab === 'signup' ? 'Create account' : 'Welcome back'}
+                  </h2>
+                  <p className="mt-1 text-[13px] text-stone-500">
+                    {activeTab === 'signup'
+                      ? 'Start your KNOCK collection today.'
+                      : 'Sign in to your collection.'}
+                  </p>
                 </div>
 
-                {/* Country Dropdown */}
-                <AnimatePresence>
-                  {isCountryDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden z-20"
+                {/* Tab switcher — underline style */}
+                <div className="mb-7 flex gap-6 border-b border-stone-100">
+                  {(['signup', 'login'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveTab(tab)}
+                      className={`-mb-px pb-3 text-sm font-bold transition-all border-b-2 ${
+                        activeTab === tab
+                          ? 'border-stone-900 text-stone-900'
+                          : 'border-transparent text-stone-400 hover:text-stone-600'
+                      }`}
                     >
-                      {COUNTRIES.map((country) => (
-                        <div
-                          key={country.code}
-                          onClick={() => {
-                            setSelectedCountry(country);
-                            setIsCountryDropdownOpen(false);
-                          }}
-                          className="flex items-center px-6 py-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                        >
-                          <img src={country.flag} alt={country.name} className="w-6 h-4 object-cover mr-3 rounded-sm" />
-                          <span className="text-black font-medium">{country.name}</span>
-                        </div>
-                      ))}
-                    </motion.div>
+                      {tab === 'signup' ? 'Sign up' : 'Log in'}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="space-y-3">
+
+                  {/* Country — signup only */}
+                  {activeTab === 'signup' && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setIsCountryOpen(!isCountryOpen)}
+                        className="flex w-full items-center rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm transition-all hover:border-stone-400 focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/10"
+                      >
+                        <img src={selectedCountry.flag} alt="" className="mr-3 h-4 w-5 rounded-sm object-cover" />
+                        <span className="flex-1 text-left text-stone-800">{selectedCountry.name}</span>
+                        <ChevronDown className={`h-4 w-4 text-stone-400 transition-transform ${isCountryOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                      <AnimatePresence>
+                        {isCountryOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-52 overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-xl"
+                          >
+                            {COUNTRIES.map((c) => (
+                              <button
+                                key={c.code}
+                                type="button"
+                                onClick={() => { setSelectedCountry(c); setIsCountryOpen(false); }}
+                                className="flex w-full items-center px-4 py-2.5 text-sm text-stone-800 transition-colors hover:bg-stone-50"
+                              >
+                                <img src={c.flag} alt="" className="mr-3 h-4 w-5 rounded-sm object-cover" />
+                                {c.name}
+                              </button>
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   )}
-                </AnimatePresence>
-              </div>
 
-              {/* Input Field */}
-              <div className="relative">
-                <input
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  placeholder="Phone or Email"
-                  className="w-full px-6 py-4 rounded-full border border-gray-300 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-all text-black font-medium placeholder:text-gray-400 bg-white"
-                  required
-                />
-              </div>
-              
-              <button 
-                type="submit"
-                className="w-full bg-black text-white py-4 rounded-full font-bold text-lg hover:bg-gray-800 transition-colors mt-2"
-              >
-                Continue
-              </button>
-            </form>
+                  {/* Display name — signup only */}
+                  {activeTab === 'signup' && (
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={e => setDisplayName(e.target.value)}
+                      placeholder="Display name (optional)"
+                      autoComplete="name"
+                      className={inputCls}
+                    />
+                  )}
 
-            {/* Social Login */}
-            <div className="relative mb-8">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-black font-serif italic text-base">Join With</span>
-              </div>
-            </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="Email"
+                    autoComplete="email"
+                    required
+                    className={inputCls}
+                  />
 
-            <div className="flex justify-center gap-6">
-              <button className="w-14 h-14 rounded-full bg-[#00C300] flex items-center justify-center hover:opacity-90 transition-opacity shadow-sm">
-                <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M22.4 11.3c0-4.9-4.8-8.9-10.7-8.9-5.9 0-10.7 4-10.7 8.9 0 4.4 3.8 8.1 8.8 8.8.4.1 1 .3 1.1.7.1.3.1.8-.1 1.4l-.3 1.2c-.1.3-.2.8.5 1.1.7.3 1.5.1 2.2-.3 2.8-1.7 7.6-4.5 9-7.4.2-.6.2-1.2.2-1.8v-3.7z"/>
-                </svg>
-              </button>
-              <button className="w-14 h-14 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors shadow-sm">
-                <svg className="w-7 h-7" viewBox="0 0 24 24">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                </svg>
-              </button>
-              <button className="w-14 h-14 rounded-full bg-black flex items-center justify-center hover:bg-gray-800 transition-colors shadow-sm">
-                <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.15 2.95.93 3.81 2.25-3.24 1.98-2.69 6.52.53 7.85-.75 1.83-1.66 3.63-2.99 4.91zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-                </svg>
-              </button>
-            </div>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Password (min. 6 characters)"
+                    autoComplete={activeTab === 'login' ? 'current-password' : 'new-password'}
+                    required
+                    minLength={6}
+                    className={inputCls}
+                  />
+
+                  {/* Error */}
+                  {error && (
+                    <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600" role="alert">
+                      {error}
+                    </p>
+                  )}
+
+                  {/* Forgot password */}
+                  {activeTab === 'login' && (
+                    <div className="text-right">
+                      <button
+                        type="button"
+                        onClick={() => { setView('reset'); setError(null); }}
+                        className="text-xs text-stone-400 underline underline-offset-2 transition-colors hover:text-stone-700"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-xl bg-stone-900 py-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-55 mt-1"
+                  >
+                    {loading
+                      ? 'Please wait…'
+                      : activeTab === 'signup'
+                        ? 'Create account'
+                        : 'Log in'}
+                  </button>
+                </form>
+
+                {/* Switch hint */}
+                <p className="mt-5 text-center text-xs text-stone-400">
+                  {activeTab === 'signup' ? 'Already have an account? ' : "Don't have an account? "}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(activeTab === 'signup' ? 'login' : 'signup')}
+                    className="font-bold text-stone-700 underline underline-offset-2 hover:text-stone-900"
+                  >
+                    {activeTab === 'signup' ? 'Log in' : 'Sign up'}
+                  </button>
+                </p>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>

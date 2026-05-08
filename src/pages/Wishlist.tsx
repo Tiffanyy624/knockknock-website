@@ -1,18 +1,38 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { productsData } from '../data/products';
+import { useProducts } from '../hooks/useProducts';
 import { Heart, X } from 'lucide-react';
 
 export default function Wishlist() {
-  const { wishlist, removeFromWishlist, characterWishlist, toggleCharacterWishlist } = useStore();
+  const products = useProducts();
+  const { wishlist, removeFromWishlist, characterWishlist, toggleCharacterWishlist, showToast } = useStore();
+
+  // Detect and clean up wishlist entries whose products no longer exist
+  const cleanedRef = useRef(false);
+  useEffect(() => {
+    if (!products.length || cleanedRef.current) return;
+    cleanedRef.current = true;
+
+    const missingSeriesIds = wishlist.filter(id => !products.some(p => p.id === id));
+    const missingCharIds = characterWishlist.filter(
+      charId => !products.some(s => s.characters.some(c => c.id === charId))
+    );
+
+    if (missingSeriesIds.length > 0 || missingCharIds.length > 0) {
+      missingSeriesIds.forEach(removeFromWishlist);
+      missingCharIds.forEach(toggleCharacterWishlist);
+      showToast('Some wishlist items are no longer available and have been removed.', 'info');
+    }
+  }, [products]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wishlistItems = wishlist
-    .map(id => productsData.find(p => p.id === id))
+    .map(id => products.find(p => p.id === id))
     .filter(item => item !== undefined);
 
   const charWishlistItems = characterWishlist
     .map(charId => {
-      for (const series of productsData) {
+      for (const series of products) {
         const char = series.characters.find(c => c.id === charId);
         if (char) return { character: char, series };
       }
@@ -98,7 +118,7 @@ export default function Wishlist() {
                 </div>
 
                 <button
-                  onClick={() => toggleCharacterWishlist(character.id)}
+                  onClick={() => { toggleCharacterWishlist(character.id); showToast(`${character.name} removed from wishlist`, 'info'); }}
                   className="absolute top-8 right-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -141,14 +161,14 @@ export default function Wishlist() {
                     </h3>
                   </Link>
                   <p className="text-sm text-gray-500 mt-1">1 Set</p>
-                  <div className="text-xl font-medium text-[#d32f2f] mt-4">
-                    RM{(item!.price * 4.5).toFixed(2)}
+                  <div className="text-xl font-medium text-gray-900 mt-4">
+                    RM{item!.price.toFixed(2)}
                   </div>
                 </div>
 
                 <div className="absolute bottom-8 right-0">
                   <button
-                    onClick={() => removeFromWishlist(item!.id)}
+                    onClick={() => { removeFromWishlist(item!.id); showToast(`${item!.name} removed from wishlist`, 'info'); }}
                     className="text-sm font-semibold text-black hover:text-gray-500 underline uppercase tracking-widest transition-colors"
                   >
                     REMOVE

@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Returns true if the signed-in user is an admin.
+    // Checks the isAdmin flag on the user's own doc; uses .get() with a default
+    // so the rule never throws if the field or document is missing.
+    function isAdmin() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.get('isAdmin', false) == true;
+    }
+
+    // ── User profiles ──────────────────────────────────────────────────────────
+    // Each signed-in user may read and write only their own document.
+    // Admins may also read/write any user document (e.g. syncing shippingStatus).
+    match /users/{userId} {
+      allow read, write: if request.auth != null &&
+        (request.auth.uid == userId || isAdmin());
+    }
+
+    // ── Admins collection ──────────────────────────────────────────────────────
+    // Each user may only read their own entry (so the app can verify admin status
+    // without exposing other admin UIDs). Writes are disabled — manage via Console.
+    match /admins/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // ── Global orders ──────────────────────────────────────────────────────────
+    // create  — authenticated user may create an order that carries their own uid.
+    // update  — the owning user may update their order (e.g. syncing unbox status).
+    // get     — the owning user or any admin may fetch a single order by id.
+    // list    — only admins may run collection queries (admin dashboard).
+    // delete  — only admins may delete orders (e.g. spam / test cleanup).
+    match /orders/{orderId} {
+      allow create: if request.auth != null &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow get: if request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow list:   if request.auth != null && isAdmin();
+      allow delete: if request.auth != null && isAdmin();
+    }
+
+    // ── Series config overrides ────────────────────────────────────────────────
+    // Public read so prices are visible before sign-in (needed by the shop page).
+    // Only admins may write price / featured-flag overrides.
+    match /seriesConfig/{seriesId} {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
+
+    // ── Accessories ────────────────────────────────────────────────────────────
+    // Public read so the shop pages work before sign-in.
+    // Only admins may create / update / delete accessory documents.
+    match /accessories/{accessoryId} {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
+  }
+}

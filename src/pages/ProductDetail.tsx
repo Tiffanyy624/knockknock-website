@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Heart, ChevronRight, ChevronLeft, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
-import { productsData } from '../data/products';
+import { useProducts } from '../hooks/useProducts';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Html, useProgress, ContactShadows } from '@react-three/drei';
 import CircularGallery from '../components/CircularGallery';
@@ -75,8 +75,8 @@ const MODEL_MAP: Record<string, string> = {
   'c6-rafflesia': '/models/dalang.glb',
 };
 
-function getModelUrl(charId: string) {
-  return MODEL_MAP[charId] || '/models/luna.glb';
+function getModelUrl(charId: string): string | null {
+  return MODEL_MAP[charId] ?? null;
 }
 
 const seriesDisplayName = (name: string) => name.replace(/^MOMO\s*[–—-]\s*/i, '');
@@ -89,10 +89,12 @@ export default function ProductDetail() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isBoxModalOpen, setIsBoxModalOpen] = useState(false);
   const [selectedBoxes, setSelectedBoxes] = useState<number[]>([]);
-  const { addToCart, characterWishlist, toggleCharacterWishlist } = useStore();
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const products = useProducts();
+  const { addToCart, characterWishlist, toggleCharacterWishlist, wishlist, addToWishlist, removeFromWishlist, showToast } = useStore();
   const navigate = useNavigate();
 
-  const product = productsData.find(p => p.id === id) || productsData[0];
+  const product = products.find(p => p.id === id) || products[0];
   const boxCount = product.characters.length;
   const currentChar = product.characters[modelIndex];
   const storyChar = product.characters[storyIndex];
@@ -144,6 +146,7 @@ export default function ProductDetail() {
   const handleBuyNow = () => {
     if (selectedBoxes.length === 0) return;
     addToCart(product.id, selectedBoxes.length);
+    showToast(`${selectedBoxes.length}x ${product.name} added to cart!`);
     setIsBoxModalOpen(false);
     navigate('/cart');
     window.scrollTo(0, 0);
@@ -160,6 +163,7 @@ export default function ProductDetail() {
 
   const nextModel = () => setModelIndex((modelIndex + 1) % product.characters.length);
   const prevModel = () => setModelIndex((modelIndex - 1 + product.characters.length) % product.characters.length);
+  const modelUrl = getModelUrl(currentChar.id);
 
   return (
     <div className="min-h-screen pt-28 pb-24 px-6 max-w-7xl mx-auto">
@@ -176,22 +180,36 @@ export default function ProductDetail() {
       <div className="grid lg:grid-cols-2 gap-16 mb-16">
         {/* Left: 3D Model Viewer */}
         <div id="product-3d-viewer" className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fafafa] group scroll-mt-28">
-          <CanvasErrorBoundary key={`eb-${currentChar.id}`}>
-            <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
-              <ambientLight intensity={0.6} />
-              <directionalLight position={[5, 10, 5]} intensity={1} />
-              <Suspense fallback={<ModelLoader />}>
-                <NormalizedGLTFModel key={currentChar.id} url={getModelUrl(currentChar.id)} />
-                <ContactShadows position={[0, -1.5, 0]} opacity={0.3} scale={10} blur={2} far={4} />
-                <Environment preset="city" />
-              </Suspense>
-              <CameraReset charId={currentChar.id} />
-            </Canvas>
-          </CanvasErrorBoundary>
+          {modelUrl ? (
+            <CanvasErrorBoundary key={`eb-${currentChar.id}`}>
+              <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
+                <ambientLight intensity={0.6} />
+                <directionalLight position={[5, 10, 5]} intensity={1} />
+                <Suspense fallback={<ModelLoader />}>
+                  <NormalizedGLTFModel key={currentChar.id} url={modelUrl} />
+                  <ContactShadows position={[0, -1.5, 0]} opacity={0.3} scale={10} blur={2} far={4} />
+                  <Environment preset="city" />
+                </Suspense>
+                <CameraReset charId={currentChar.id} />
+              </Canvas>
+            </CanvasErrorBoundary>
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-stone-50">
+              <img
+                src={currentChar.image}
+                alt={currentChar.name}
+                className="h-48 object-contain"
+              />
+              <p className="text-xs font-medium text-stone-400">3D model not available</p>
+            </div>
+          )}
 
           {/* Per-character wishlist heart */}
           <button
-            onClick={() => toggleCharacterWishlist(currentChar.id)}
+            onClick={() => {
+              toggleCharacterWishlist(currentChar.id);
+              showToast(isCharWishlisted ? `${currentChar.name} removed from wishlist` : `${currentChar.name} added to wishlist!`, isCharWishlisted ? 'info' : 'success');
+            }}
             className={`absolute top-4 right-4 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center shadow-sm z-10 transition-all ${
               isCharWishlisted ? 'text-red-500 scale-110' : 'text-gray-400 hover:text-red-500'
             }`}
@@ -226,7 +244,7 @@ export default function ProductDetail() {
             {seriesDisplayName(product.name)}
           </h1>
 
-          <div className="text-2xl font-bold mb-8" style={{ color: '#85e0e0' }}>RM50.00</div>
+          <div className="text-2xl font-bold mb-8" style={{ color: '#85e0e0' }}>RM{product.price.toFixed(2)}</div>
 
           <div className="h-px bg-gray-200 w-full mb-8" />
 
@@ -248,9 +266,12 @@ export default function ProductDetail() {
           <div className="text-center text-xs text-gray-500 mb-4">
             No duplicates if chosen from the SAME SET
           </div>
-          <div className="text-center text-xs text-gray-500 underline cursor-pointer hover:text-black">
+          <button
+            onClick={() => setShowHowToPlay(true)}
+            className="w-full text-center text-xs text-gray-500 underline cursor-pointer hover:text-black transition-colors"
+          >
             How to Play
-          </div>
+          </button>
         </div>
       </div>
 
@@ -449,6 +470,50 @@ export default function ProductDetail() {
         </AnimatePresence>
       </section>
 
+      {/* How to Play Modal */}
+      <AnimatePresence>
+        {showHowToPlay && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setShowHowToPlay(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden"
+            >
+              <div className="relative p-6 border-b border-gray-100 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-gray-900">How to Play</h2>
+                <button onClick={() => setShowHowToPlay(false)} className="text-gray-400 hover:text-black transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 space-y-4 text-sm text-gray-600 leading-relaxed">
+                {[
+                  { step: '1', title: 'Choose your boxes', desc: 'Click "Draw One" to pick a single blind box, or "Buy Whole Box" to grab the entire set of characters.' },
+                  { step: '2', title: 'Select & confirm', desc: 'In the box picker, tap the slots you want. Each slot hides a random character — no duplicates within the same set.' },
+                  { step: '3', title: 'Head to checkout', desc: 'Your selections are added to the cart. Complete payment to officially place your order.' },
+                  { step: '4', title: 'Unbox your surprise', desc: 'Go to the Unboxing Room and open each box to reveal which character you got. Rare and Secret drops include special effects!' },
+                ].map(({ step, title, desc }) => (
+                  <div key={step} className="flex gap-4">
+                    <div className="w-7 h-7 rounded-full bg-black text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{step}</div>
+                    <div>
+                      <p className="font-bold text-gray-900 mb-0.5">{title}</p>
+                      <p>{desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Box Selection Modal */}
       <AnimatePresence>
         {isBoxModalOpen && (
@@ -526,7 +591,7 @@ export default function ProductDetail() {
                   <div className="text-sm">
                     <span className="text-gray-500 mr-2">Total</span>
                     <span className="text-red-600 font-bold text-lg">
-                      RM{(product.price * 4.5 * selectedBoxes.length).toFixed(2)}
+                      RM{(product.price * selectedBoxes.length).toFixed(2)}
                     </span>
                   </div>
                   <button

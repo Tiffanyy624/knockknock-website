@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Placeholder from '../components/Placeholder';
-import { phoneCaseProducts } from '../data/accessories';
+import { useAccessories } from '../context/AccessoriesContext';
 
 export default function PhoneCase() {
+  const { phoneCases: phoneCaseProducts } = useAccessories();
   return (
     <div className="min-h-screen pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-6">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { productsData } from '../data/products';
 import CardSwap, { Card } from '../components/CardSwap';
@@ -97,10 +97,10 @@ export default function Home() {
       image: productsData[1]?.image || 'https://images.unsplash.com/photo-1596461404969-9ce20c718f1f?q=80&w=800&auto=format&fit=crop'
     },
     {
-      name: 'KIKO',
-      title: 'Urban Dreamers Series',
-      desc: `"City kids with big dreams. Streetwear meets collectible art in this highly anticipated series. Each Kiko represents a different facet of urban youth culture.\n\nFrom graffiti artists to underground DJs, they roam the neon-lit streets after dark, turning the concrete jungle into their own personal playground and canvas."`,
-      image: productsData[2]?.image || 'https://images.unsplash.com/photo-1580483561955-4422e5192004?q=80&w=800&auto=format&fit=crop'
+      name: 'SOUL OF NUSANTARA',
+      title: 'Where Heritage Meets the Surreal.',
+      desc: `Six figures shaped by the spirit of Malaysia — the whisper of the keris blade, the pulse of the gamelan, the silhouette of the wayang screen.\n\nEach is a guardian of a living tradition, cast in blind-box form. Discover which spirit chooses you.`,
+      image: productsData[1]?.image || 'https://images.unsplash.com/photo-1596461404969-9ce20c718f1f?q=80&w=800&auto=format&fit=crop'
     }
   ];
 
@@ -157,7 +157,8 @@ export default function Home() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.8 }}
-                  className="px-10 py-4 rounded-full font-semibold text-sm tracking-[0.2em] uppercase transition-all hover:scale-105 border border-white/20 backdrop-blur-sm"
+                  whileHover={{ scale: 1.04, backgroundColor: 'rgba(255,255,255,1)', color: '#0a0a0a' }}
+                  className="px-10 py-4 rounded-full font-semibold text-sm tracking-[0.2em] uppercase transition-colors border border-white/20 backdrop-blur-sm"
                   style={{ backgroundColor: 'rgba(30, 30, 30, 0.7)', color: '#d4d4d4' }}
                 >
                   KNOCK NOW
@@ -195,33 +196,109 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Marquee ticker */}
+      <div className="bg-[#0a0a0a] overflow-hidden py-3.5 flex items-center select-none">
+        <div className="flex animate-marquee whitespace-nowrap">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <span key={i} className="flex items-center gap-7 px-7 text-[10px] font-bold tracking-[0.45em] uppercase text-[#85e0e0] shrink-0">
+              KNOCK KNOCK
+              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+              BLIND BOX COLLECTIBLES
+              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+              MALAYSIAN HERITAGE
+              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+              LIMITED EDITION
+              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+              SECRET RARE
+              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* Coming Soon Section */}
-      <section className="layout-prose py-20 md:py-24">
-        <div className="mb-12 text-center md:mb-14">
-          <p className="font-eyebrow mb-2 text-[12px] font-medium uppercase tracking-[0.3em] text-stone-500">
-            On the horizon
-          </p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-[2.125rem]">
-            COMING SOON
-          </h2>
-          <div className="mx-auto mt-5 h-px w-14 bg-gradient-to-r from-transparent via-stone-800 to-transparent" />
-          <p className="mx-auto mt-5 max-w-lg text-[15px] leading-relaxed text-stone-600">
-            Drops, collabs, and limited prints—stay close so you do not miss a release window.
+      <section className="layout-prose py-16 md:py-20">
+        {/* Header row */}
+        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="mb-2 text-[12px] font-medium uppercase tracking-[0.3em] text-stone-500">
+              On the horizon
+            </p>
+            <h2 className="font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-[2.125rem]">
+              COMING SOON
+            </h2>
+            <div className="mt-5 h-px w-14 bg-gradient-to-r from-stone-800 to-transparent" />
+          </div>
+          <p className="max-w-xs text-[13px] leading-relaxed text-stone-500 md:text-right">
+            Two new series in development.<br className="hidden md:block" />
+            Drop details revealed closer to release.
           </p>
         </div>
 
-        <div className="mx-auto flex flex-wrap justify-center gap-6 md:gap-8">
-          {(['/coming-soon-ip-1.png', '/coming-soon-ip-2.png'] as const).map((posterSrc) => (
-            <div key={posterSrc} className="group w-44 cursor-pointer sm:w-48 md:w-52">
-              <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-white/60 bg-white/50 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] backdrop-blur-sm transition-shadow group-hover:shadow-md">
+        {/* Compact teaser rows */}
+        <div className="space-y-3">
+          {([
+            {
+              src: '/coming-soon-ip-1.png',
+              series: 'Series 03',
+              season: 'Q3 2025',
+              desc: 'Rooted in the mythology of Peninsular Malaysia — six characters, three rarities.',
+            },
+            {
+              src: '/coming-soon-ip-2.png',
+              series: 'Series 04',
+              season: 'Q4 2025',
+              desc: 'A new chapter from the Nusantara universe, drawing from living traditions of the archipelago.',
+            },
+          ] as const).map((item) => (
+            <div
+              key={item.src}
+              className="group flex items-center gap-5 rounded-2xl border border-stone-200/80 bg-white px-4 py-4 shadow-sm transition-colors hover:border-stone-300 md:px-5"
+            >
+              {/* Mystery thumbnail */}
+              <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-stone-100 md:h-20 md:w-20">
                 <img
-                  src={posterSrc}
-                  alt="Coming soon series artwork"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                  src={item.src}
+                  alt={`${item.series} — coming soon`}
+                  className="h-full w-full scale-110 object-cover opacity-35 blur-[3px]"
                 />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Lock className="h-5 w-5 text-stone-400" />
+                </div>
               </div>
+
+              {/* Text */}
+              <div className="flex-1 min-w-0">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.35em] text-stone-500">
+                    {item.series}
+                  </span>
+                  <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                    {item.season}
+                  </span>
+                </div>
+                <p className="text-[13px] leading-snug text-stone-500 line-clamp-2">{item.desc}</p>
+              </div>
+
+              {/* TBA badge */}
+              <span className="hidden shrink-0 rounded-full border border-stone-200 px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-stone-400 sm:block">
+                Details TBA
+              </span>
             </div>
           ))}
+        </div>
+
+        {/* Bottom strip */}
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-stone-200/70 bg-stone-50 px-6 py-5 sm:flex-row">
+          <p className="text-[13px] font-medium text-stone-600 text-center sm:text-left">
+            While you wait — our current series are open for collection.
+          </p>
+          <Link
+            to="/product"
+            className="shrink-0 rounded-full bg-stone-900 px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-stone-700"
+          >
+            Browse series →
+          </Link>
         </div>
       </section>
 
@@ -285,31 +362,109 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Malaysian Cultural Heritage section */}
+      <section
+        className="relative overflow-hidden bg-[#0c0c0a] py-20 md:py-28"
+        style={{
+          backgroundImage: [
+            'repeating-linear-gradient(45deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 50%)',
+            'repeating-linear-gradient(-45deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 50%)',
+          ].join(', '),
+          backgroundSize: '28px 28px',
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/80 via-transparent to-[#0c0c0a]/80" aria-hidden />
+        <div className="layout-prose relative z-10">
+          <div className="mb-12 flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/55">
+                Akar Budaya · Cultural Roots
+              </p>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-[2.125rem]">
+                Born from Malaysian Heritage
+              </h2>
+              <div className="mt-5 h-px w-12 bg-[#85e0e0]/40" />
+              <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-white/40">
+                Every series we create is rooted in a living Malaysian tradition — ancient craftsmanship translated into collectible form for a new generation.
+              </p>
+            </div>
+            <Link
+              to="/about-us"
+              className="shrink-0 text-[11px] font-bold uppercase tracking-[0.25em] text-[#85e0e0]/60 transition-colors hover:text-[#85e0e0]"
+            >
+              Our cultural story →
+            </Link>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                num: '01',
+                title: 'Keris',
+                subtitle: 'The Sacred Blade',
+                body: 'A UNESCO Intangible Cultural Heritage — the keris is the spirit-weapon of the Malay world, carried across generations as a symbol of identity and cosmic power.',
+              },
+              {
+                num: '02',
+                title: 'Batik',
+                subtitle: 'National Craft',
+                body: 'Malaysia\'s cloth art, recognised by UNESCO in 2009. Wax-resist patterns that tell stories of nature, royalty, and community — translated into every sculpt of the Embroidered Dream series.',
+              },
+              {
+                num: '03',
+                title: 'Wayang Kulit',
+                subtitle: 'Shadows & Myth',
+                body: 'The ancient shadow-puppet theatre of the Malay world. For a thousand years, masters of the dalang cast epics of gods and warriors onto a white screen by firelight.',
+              },
+              {
+                num: '04',
+                title: 'Nusantara',
+                subtitle: 'The Living World',
+                body: 'The Malay Archipelago — rainforests, sacred mountains, monsoon coasts, and legendary kingdoms. The spiritual universe that gives every KNOCK character its soul.',
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6"
+              >
+                <span className="mb-4 block text-[11px] font-bold tabular-nums text-[#85e0e0]/35">
+                  {item.num}
+                </span>
+                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#85e0e0]/45 mb-1.5">
+                  {item.subtitle}
+                </p>
+                <h3 className="font-display text-lg font-bold text-white mb-3">{item.title}</h3>
+                <div className="mb-3 h-px w-7 bg-[#85e0e0]/25" />
+                <p className="text-[12.5px] leading-[1.7] text-white/35">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Character Stories – CardSwap */}
       <section className="layout-prose max-w-6xl pb-20 pt-16 md:pb-28 md:pt-20">
-        <div className="mb-8 flex flex-col gap-8 lg:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-          <div className="max-w-xl text-center lg:text-left">
+        <div className="mb-8 flex items-end justify-between lg:mb-10">
+          <div>
             <p className="font-eyebrow mb-2 text-[12px] font-medium uppercase tracking-[0.28em] text-stone-500">
               Our stories
             </p>
             <h2 className="font-display text-3xl font-semibold tracking-tight text-stone-900 md:text-4xl">
-              Discover the world of KNOCK
+              The world of KNOCK
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-stone-600 lg:mx-0">
-              A living stack of worlds—peek the line behind the line, then tap the top card to skip ahead.
-            </p>
           </div>
-          <p className="flex items-center justify-center gap-2 text-center text-[12px] font-medium tracking-wide text-stone-500 lg:justify-end lg:text-right">
-            <Sparkles className="h-4 w-4 shrink-0 text-[#5ecfcf]" strokeWidth={1.75} />
-            <span>
-              Auto-advances · pauses on hover · click the front card to jump
-            </span>
-          </p>
+          <Link
+            to="/product"
+            className="shrink-0 text-[12px] font-semibold text-stone-500 transition-colors hover:text-stone-900"
+          >
+            All series →
+          </Link>
         </div>
 
+        {/* No backdrop-blur — was the main source of animation jank */}
         <div
           ref={cardSwapWrapRef}
-          className="relative w-full rounded-[1.5rem] border border-stone-200/60 bg-[color-mix(in_srgb,white_40%,transparent)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-sm sm:p-4 md:rounded-[1.75rem] md:p-5"
+          className="relative w-full overflow-hidden rounded-[1.5rem] border border-stone-200/50 bg-white p-3 shadow-sm sm:p-4 md:rounded-[1.75rem] md:p-5"
           style={{
             minHeight: cardSwapSize.h + (stories.length - 1) * CARD_STACK_V + 64,
           }}
@@ -321,43 +476,52 @@ export default function Home() {
             verticalDistance={CARD_STACK_V}
             delay={5200}
             pauseOnHover
-            skewAmount={3}
+            skewAmount={2}
             easing="elastic"
           >
             {stories.map((story, idx) => (
               <Card key={idx}>
-                <div className="flex h-full w-full flex-col overflow-hidden bg-gradient-to-br from-stone-50 via-white to-[#eef8f8] md:flex-row">
-                  <div className="relative h-44 shrink-0 md:h-full md:w-[44%]">
-                    <img
-                      src={story.image}
-                      alt={story.name}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      draggable={false}
-                    />
-                    <div
-                      className="absolute inset-0 bg-gradient-to-t from-stone-900/35 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-[#f7fafa]"
-                      aria-hidden
-                    />
-                    <div
-                      className="absolute inset-0 bg-gradient-to-b from-black/15 to-transparent md:hidden"
-                      aria-hidden
-                    />
-                  </div>
+                {/* Full-bleed magazine style */}
+                <div className="relative h-full w-full overflow-hidden">
+                  {/* Background image */}
+                  <img
+                    src={story.image}
+                    alt={story.name}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    draggable={false}
+                  />
+                  {/* Gradient overlays */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/5" aria-hidden />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" aria-hidden />
 
-                  <div className="relative z-10 flex flex-1 flex-col justify-center px-5 py-5 md:w-[56%] md:px-7 md:py-8 lg:px-10">
-                    <span className="mb-2 inline-flex w-fit rounded-full border border-stone-200/80 bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">
-                      Story {idx + 1}
-                    </span>
-                    <h3 className="text-xl font-semibold leading-[1.15] tracking-tight text-stone-900 md:text-2xl lg:text-[1.65rem]">
-                      {story.name}
-                    </h3>
-                    <p className="mt-2 text-sm font-medium leading-snug text-stone-500 md:text-base">
+                  {/* Ghost number — top right */}
+                  <span className="absolute right-5 top-4 select-none font-display text-[5rem] font-black leading-none text-white/[0.06] md:text-[7rem]">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+
+                  {/* Series label — top left */}
+                  <span className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-[0.5em] text-[#85e0e0]/55 md:left-7">
+                    Series · {String(idx + 1).padStart(2, '0')}
+                  </span>
+
+                  {/* Bottom content */}
+                  <div className="absolute bottom-0 left-0 right-0 px-5 pb-5 pt-12 md:px-7 md:pb-7">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.32em] text-[#85e0e0]/70">
                       {story.title}
                     </p>
-                    <div className="mb-3 mt-3 h-px w-12 bg-gradient-to-r from-[#5ecfcf] to-[#85e0e0]" />
-                    <p className="line-clamp-[5] text-[13px] leading-[1.7] text-stone-600 md:line-clamp-4 md:text-[14px]">
+                    <h3 className="font-display text-xl font-bold leading-tight tracking-tight text-white md:text-2xl lg:text-[1.65rem]">
+                      {story.name}
+                    </h3>
+                    <div className="my-3 h-px w-10 bg-[#85e0e0]/30" />
+                    <p className="line-clamp-2 text-[12px] leading-relaxed text-white/45 md:text-[13px]">
                       {story.desc.split('\n\n')[0]}
                     </p>
+                    <div className="mt-4 flex items-center gap-3">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.45em] text-white/20">
+                        KNOCK Collection
+                      </span>
+                      <div className="h-px flex-1 bg-white/[0.07]" />
+                    </div>
                   </div>
                 </div>
               </Card>

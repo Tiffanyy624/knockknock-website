@@ -1,102 +1,175 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { productsData } from '../data/products';
+import { useProducts } from '../hooks/useProducts';
 import { useStore } from '../store/useStore';
-import { Lock, Sparkles } from 'lucide-react';
+import { PackageOpen } from 'lucide-react';
 
 export default function Collection() {
+  const products = useProducts();
   const collection = useStore((state) => state.collection);
 
-  // Get all characters from all series
-  const allCharacters = productsData.flatMap((series) => series.characters);
-  
+  const totalCount = products.flatMap((s) => s.characters).length;
   const unlockedCount = collection.length;
-  const totalCount = allCharacters.length;
-  const progress = Math.round((unlockedCount / totalCount) * 100) || 0;
+
+  // Only series that have at least one collected character
+  const collectedBySeries = products
+    .map((series) => ({
+      id: series.id,
+      name: series.name,
+      image: series.image,
+      characters: series.characters.filter((c) => collection.includes(c.id)),
+    }))
+    .filter((s) => s.characters.length > 0);
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
-        <div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold text-gray-900 mb-4 flex items-center gap-4">
-            My Collection <Sparkles className="w-8 h-8 text-pink-400" />
-          </h1>
-          <p className="text-gray-600">Your unlocked MOMO companions.</p>
-        </div>
-        
-        <div className="glass-card px-6 py-4 rounded-3xl flex items-center gap-6 w-full md:w-auto">
+    <div className="min-h-screen bg-stone-50/40 pb-24 pt-28">
+      <div className="layout-prose">
+
+        {/* ── Header ─────────────────────────────────────────── */}
+        <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="text-sm text-gray-500 font-semibold uppercase tracking-wider mb-1">Progress</div>
-            <div className="text-2xl font-bold text-gray-900">{unlockedCount} / {totalCount}</div>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.45em] text-stone-400">
+              Koleksi Saya · My Collection
+            </p>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-stone-900 md:text-4xl">
+              My Collection
+            </h1>
+            <div className="mt-4 h-px w-12 bg-stone-800/60" />
           </div>
-          <div className="w-full md:w-48 h-3 bg-gray-200 rounded-full overflow-hidden">
-            <motion.div 
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              className="h-full bg-gradient-to-r from-pink-400 to-purple-400"
-            />
-          </div>
-          <div className="font-bold text-pink-500">{progress}%</div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {allCharacters.map((char, index) => {
-          const isUnlocked = collection.includes(char.id);
-
-          return (
-            <motion.div
-              key={char.id}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.05 }}
-              className={`glass-card rounded-3xl p-4 text-center relative overflow-hidden transition-all duration-300 ${
-                isUnlocked ? 'hover:-translate-y-2 hover:shadow-xl cursor-pointer' : 'opacity-70 grayscale'
-              }`}
-            >
-              {isUnlocked ? (
-                <Link to={`/character/${char.id}`} className="block h-full">
-                  <div className="absolute top-3 right-3 z-10">
-                    <span className={`text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider ${
-                      char.rarity === 'Secret' ? 'bg-gradient-to-r from-yellow-300 to-yellow-500 text-white shadow-md' :
-                      char.rarity === 'Rare' ? 'bg-purple-100 text-purple-600' :
-                      'bg-gray-100 text-gray-500'
-                    }`}>
-                      {char.rarity}
-                    </span>
-                  </div>
-                  
-                  <div className="w-full aspect-square rounded-2xl overflow-hidden mb-4 bg-gray-50">
-                    <img
-                      src={char.image}
-                      alt={char.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <h3 className="font-display font-bold text-gray-900">{char.name}</h3>
-                </Link>
-              ) : (
-                <div className="h-full flex flex-col">
-                  <div className="absolute top-3 right-3 z-10">
-                    <Lock className="w-4 h-4 text-gray-400" />
-                  </div>
-                  <div className="w-full aspect-square rounded-2xl overflow-hidden mb-4 bg-gray-100 relative">
-                    <img
-                      src={char.silhouette}
-                      alt="Locked"
-                      className="w-full h-full object-cover opacity-50 blur-md"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-4xl font-bold text-gray-300">?</span>
-                    </div>
-                  </div>
-                  <h3 className="font-display font-bold text-gray-400">Locked</h3>
+          {unlockedCount > 0 && (
+            <div className="flex items-center gap-5 rounded-2xl border border-stone-200 bg-white px-6 py-4 shadow-sm">
+              <div>
+                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.32em] text-stone-400">
+                  Collected
+                </p>
+                <p className="text-2xl font-bold tabular-nums text-stone-900">
+                  {unlockedCount}
+                  <span className="font-normal text-stone-300"> / {totalCount}</span>
+                </p>
+              </div>
+              <div className="h-10 w-px bg-stone-100" />
+              <div className="min-w-[120px]">
+                <div className="mb-1.5 flex items-center justify-between gap-4">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.32em] text-stone-400">
+                    Progress
+                  </p>
+                  <p className="text-[11px] font-bold text-[#5ecfcf]">
+                    {Math.round((unlockedCount / totalCount) * 100)}%
+                  </p>
                 </div>
-              )}
-            </motion.div>
-          );
-        })}
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.round((unlockedCount / totalCount) * 100)}%` }}
+                    transition={{ duration: 1.2, ease: 'easeOut' }}
+                    className="h-full rounded-full bg-[#5ecfcf]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── Content ────────────────────────────────────────── */}
+        {collectedBySeries.length === 0 ? (
+          /* Empty state */
+          <div className="flex flex-col items-center justify-center gap-6 rounded-3xl border border-dashed border-stone-200 bg-white py-24 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-stone-100 bg-stone-50">
+              <PackageOpen className="h-7 w-7 text-stone-300" />
+            </div>
+            <div>
+              <p className="font-display text-[15px] font-semibold text-stone-700">
+                Your collection is empty
+              </p>
+              <p className="mt-1.5 text-[13px] text-stone-400">
+                Purchase a blind box to discover your first character.
+              </p>
+            </div>
+            <Link
+              to="/product"
+              className="rounded-full bg-stone-900 px-7 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-stone-700"
+            >
+              Browse series
+            </Link>
+          </div>
+        ) : (
+          /* Series groups */
+          <div className="space-y-14">
+            {collectedBySeries.map((series, si) => (
+              <motion.section
+                key={series.id}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: si * 0.08, duration: 0.35 }}
+              >
+                {/* Series heading */}
+                <div className="mb-5 flex items-center gap-4">
+                  <div className="h-px flex-1 bg-stone-200" />
+                  <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.4em] text-stone-400">
+                    {series.name}
+                  </p>
+                  <div className="h-px flex-1 bg-stone-200" />
+                </div>
+
+                {/* Character grid */}
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-5 lg:grid-cols-4">
+                  {series.characters.map((char, ci) => (
+                    <motion.div
+                      key={char.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: si * 0.08 + ci * 0.05, duration: 0.3 }}
+                    >
+                      <Link
+                        to={`/character/${char.id}`}
+                        className="group block overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+                      >
+                        <div className="relative aspect-square overflow-hidden bg-stone-50">
+                          <img
+                            src={char.image}
+                            alt={char.name}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                          />
+                          <span
+                            className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider ${
+                              char.rarity === 'Secret'
+                                ? 'bg-[#0c0c0a] text-[#85e0e0]'
+                                : char.rarity === 'Rare'
+                                ? 'bg-white/90 text-stone-700 shadow-sm'
+                                : 'bg-white/75 text-stone-400'
+                            }`}
+                          >
+                            {char.rarity}
+                          </span>
+                        </div>
+                        <div className="px-3.5 py-3">
+                          <p className="font-display text-[13px] font-semibold leading-snug text-stone-900">
+                            {char.name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-stone-400">{series.name}</p>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.section>
+            ))}
+
+            {/* Footer CTA */}
+            <div className="flex items-center justify-between rounded-2xl border border-stone-200/70 bg-white px-6 py-5 shadow-sm">
+              <p className="text-[13px] font-medium text-stone-600">
+                Discover more characters in each series.
+              </p>
+              <Link
+                to="/product"
+                className="shrink-0 rounded-full bg-stone-900 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-stone-700"
+              >
+                Shop series →
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

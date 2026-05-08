@@ -1,37 +1,139 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { productsData } from '../data/products';
-import { CreditCard, Lock, ShieldCheck } from 'lucide-react';
+import { useProducts } from '../hooks/useProducts';
+import { saveGlobalOrders } from '../lib/adminService';
+import { useAccessories } from '../context/AccessoriesContext';
+import { CreditCard, Lock, ShieldCheck, MapPin, ChevronDown, ChevronUp, Check, Info } from 'lucide-react';
 import { motion } from 'motion/react';
 
+function CheckIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
 export default function Checkout() {
-  const { cart, placeOrder } = useStore();
+  const products = useProducts();
+  const { phoneCases, keychains } = useAccessories();
+  const { cart, accessoryCart, placeOrder, user, savedAddresses, showToast } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const selectedIds = (location.state as { selectedIds?: string[] } | null)?.selectedIds;
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/');
+    }
+  }, [user, navigate]);
+
+  // Redirect to cart if user navigated directly without a selection state
+  useEffect(() => {
+    if (!location.state && cart.length > 0) {
+      navigate('/cart', { replace: true });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setManualAddress(prev => ({
+        ...prev,
+        recipientName: prev.recipientName || user.name || '',
+        phone: prev.phone || user.phone || '',
+        addressLine: prev.addressLine || user.address || '',
+        country: prev.country || user.country || 'Malaysia',
+      }));
+    }
+  }, [user]);
+
   const [isProcessing, setIsProcessing] = useState(false);
+  const [addressErrors, setAddressErrors] = useState<{ phone?: string; postcode?: string }>({});
 
-  // Hydrate cart items with product data
-  const cartItems = cart.map(item => {
-    const series = productsData.find(p => p.id === item.seriesId);
-    return { ...item, series };
-  }).filter(item => item.series !== undefined);
+  // Shipping address state
+  const defaultAddr = savedAddresses.find(a => a.isDefault) || savedAddresses[0] || null;
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(defaultAddr?.id ?? null);
+  const [showAddressPicker, setShowAddressPicker] = useState(false);
+  const [manualAddress, setManualAddress] = useState({
+    recipientName: user?.name || '',
+    phone: user?.phone || '',
+    addressLine: user?.address || '',
+    city: '',
+    postcode: '',
+    country: user?.country || 'Malaysia',
+  });
 
-  const subtotal = cartItems.reduce((acc, item) => acc + (item.series!.price * item.quantity), 0);
-  const shipping = cartItems.length > 0 ? 5 : 0;
-  const tax = cartItems.length > 0 ? 3 : 0;
+  const cartItems = cart
+    .filter(item => !selectedIds || selectedIds.includes(item.seriesId))
+    .map(item => {
+      const series = products.find(p => p.id === item.seriesId);
+      return { ...item, series };
+    }).filter(item => item.series !== undefined);
+
+  const allAccessoryProducts = [...phoneCases, ...keychains];
+  const resolvedAccessoryItems = accessoryCart.map(item => {
+    const product = allAccessoryProducts.find(p => p.id === item.accessoryId);
+    if (!product) return null;
+    const variant = product.variants?.find(v => v.id === item.variantId);
+    return { ...item, product, variant };
+  }).filter(Boolean) as { accessoryId: string; variantId: string; quantity: number; product: (typeof allAccessoryProducts)[0]; variant: { id: string; label: string } | undefined }[];
+
+  const blindBoxSubtotal = cartItems.reduce((acc, item) => acc + (item.series!.price * item.quantity), 0);
+  const accessorySubtotal = resolvedAccessoryItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
+  const subtotal = blindBoxSubtotal + accessorySubtotal;
+  const shipping = (cartItems.length > 0 || resolvedAccessoryItems.length > 0) ? 5.00 : 0;
+  const tax = parseFloat((subtotal * 0.06).toFixed(2));
   const total = subtotal + shipping + tax;
 
+  const selectedAddr = savedAddresses.find(a => a.id === selectedAddressId);
+
+  const isAddressReady = selectedAddr
+    ? true
+    : manualAddress.recipientName.trim() !== '' && manualAddress.addressLine.trim() !== '' && manualAddress.city.trim() !== '';
+
   const handlePayment = () => {
+    if (!selectedAddr) {
+      const errors: { phone?: string; postcode?: string } = {};
+      if (manualAddress.phone.trim().length < 8) {
+        errors.phone = 'Phone number must be at least 8 characters.';
+      }
+      if (!/^\d+$/.test(manualAddress.postcode.trim()) || manualAddress.postcode.trim() === '') {
+        errors.postcode = 'Postcode must contain digits only.';
+      }
+      if (Object.keys(errors).length > 0) {
+        setAddressErrors(errors);
+        showToast('Please fix the address errors before continuing.', 'error');
+        return;
+      }
+      setAddressErrors({});
+    }
+    if (!isAddressReady) {
+      showToast('Please fill in a delivery address.', 'error');
+      return;
+    }
     setIsProcessing(true);
-    // Simulate payment processing
-    setTimeout(() => {
-      placeOrder();
+    setTimeout(async () => {
+      const priceMap = Object.fromEntries(products.map((p) => [p.id, p.price]));
+      const prevIds = new Set(useStore.getState().orders.map((o) => o.id));
+
+      placeOrder(priceMap);
+
+      const newOrders = useStore.getState().orders.filter((o) => !prevIds.has(o.id));
+      if (user && newOrders.length > 0) {
+        const saved = await saveGlobalOrders(newOrders, { uid: user.uid, name: user.name, email: user.email }, priceMap);
+        if (!saved) {
+          showToast('Order saved locally — cloud sync failed. Contact support if needed.', 'error');
+        }
+      }
+
       setIsProcessing(false);
-      navigate('/unboxing');
+      navigate('/order-confirmation');
     }, 2000);
   };
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && accessoryCart.length === 0) {
     return (
       <div className="min-h-screen pt-32 pb-24 px-6 flex flex-col items-center justify-center text-center">
         <h2 className="text-3xl font-display font-bold text-gray-900 mb-4">No items to checkout</h2>
@@ -55,71 +157,171 @@ export default function Checkout() {
           </div>
           <div className="w-32 h-px bg-black -mt-6 mx-2" />
           <div className="flex flex-col items-center">
-            <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">
-              2
-            </div>
+            <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">2</div>
             <span className="text-sm mt-2 text-gray-900">checkout</span>
           </div>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-16">
-        {/* Left: Payment Details */}
-        <div>
-          <h2 className="text-2xl font-display font-bold text-gray-900 mb-8">Payment Details</h2>
-          
-          <div className="bg-gray-50 p-8 rounded-2xl border border-gray-100 mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <CreditCard className="w-6 h-6 text-gray-900" />
-              <h3 className="font-bold text-gray-900">Credit Card</h3>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Card Number</label>
-                <div className="relative">
-                  <input 
-                    type="text" 
-                    placeholder="0000 0000 0000 0000" 
-                    className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
-                  />
-                  <Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        {/* Left: Delivery + Payment */}
+        <div className="space-y-10">
+
+          {/* Delivery Address */}
+          <div>
+            <h2 className="text-2xl font-display font-bold text-gray-900 mb-6">Delivery Address</h2>
+
+            {savedAddresses.length > 0 ? (
+              <div className="space-y-3">
+                {/* Selected address card */}
+                <div
+                  onClick={() => setShowAddressPicker(!showAddressPicker)}
+                  className="flex items-center justify-between p-4 border border-gray-200 rounded-xl cursor-pointer hover:border-black transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <MapPin className="w-5 h-5 text-gray-400 shrink-0" />
+                    {selectedAddr ? (
+                      <div>
+                        <p className="font-bold text-sm text-gray-900">{selectedAddr.recipientName} · {selectedAddr.phone}</p>
+                        <p className="text-xs text-gray-500">{selectedAddr.addressLine}, {selectedAddr.city} {selectedAddr.postcode}, {selectedAddr.country}</p>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-gray-500">Choose a saved address</span>
+                    )}
+                  </div>
+                  {showAddressPicker ? <ChevronUp className="w-4 h-4 text-gray-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />}
                 </div>
+
+                {showAddressPicker && (
+                  <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
+                    {savedAddresses.map((addr) => (
+                      <div
+                        key={addr.id}
+                        onClick={() => { setSelectedAddressId(addr.id); setShowAddressPicker(false); }}
+                        className={`flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors ${selectedAddressId === addr.id ? 'bg-gray-50' : ''}`}
+                      >
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedAddressId === addr.id ? 'border-black bg-black' : 'border-gray-300'}`}>
+                          {selectedAddressId === addr.id && <Check className="w-3 h-3 text-white" />}
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm text-gray-900">{addr.label} · {addr.recipientName}</p>
+                          <p className="text-xs text-gray-500">{addr.addressLine}, {addr.city} {addr.postcode}</p>
+                        </div>
+                      </div>
+                    ))}
+                    <div
+                      onClick={() => { setSelectedAddressId(null); setShowAddressPicker(false); }}
+                      className="flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                    >
+                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${!selectedAddressId ? 'border-black bg-black' : 'border-gray-300'}`}>
+                        {!selectedAddressId && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                      <span className="text-sm text-gray-600">Enter a different address</span>
+                    </div>
+                  </motion.div>
+                )}
               </div>
-              
-              <div className="grid grid-cols-2 gap-4">
+            ) : null}
+
+            {/* Manual address form – shown when no saved address is selected */}
+            {(!selectedAddressId) && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`space-y-4 ${savedAddresses.length > 0 ? 'mt-4' : ''}`}>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Recipient Name</label>
+                    <input type="text" value={manualAddress.recipientName}
+                      onChange={e => setManualAddress({ ...manualAddress, recipientName: e.target.value })}
+                      className="w-full border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
+                      placeholder="Full name" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Phone</label>
+                    <input type="tel" value={manualAddress.phone}
+                      onChange={e => { setManualAddress({ ...manualAddress, phone: e.target.value }); setAddressErrors(prev => ({ ...prev, phone: undefined })); }}
+                      className={`w-full border rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:ring-1 transition-colors ${addressErrors.phone ? 'border-red-400 focus:border-red-400 focus:ring-red-400' : 'border-gray-200 focus:border-black focus:ring-black'}`}
+                      placeholder="Phone number" />
+                    {addressErrors.phone && <p className="text-xs text-red-500 mt-1">{addressErrors.phone}</p>}
+                  </div>
+                </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Expiry Date</label>
-                  <input 
-                    type="text" 
-                    placeholder="MM/YY" 
-                    className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
-                  />
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Address Line</label>
+                  <input type="text" value={manualAddress.addressLine}
+                    onChange={e => setManualAddress({ ...manualAddress, addressLine: e.target.value })}
+                    className="w-full border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
+                    placeholder="Street, unit, building" />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">CVC</label>
-                  <input 
-                    type="text" 
-                    placeholder="123" 
-                    className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
-                  />
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">City</label>
+                    <input type="text" value={manualAddress.city}
+                      onChange={e => setManualAddress({ ...manualAddress, city: e.target.value })}
+                      className="w-full border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
+                      placeholder="City" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Postcode</label>
+                    <input type="text" value={manualAddress.postcode}
+                      onChange={e => { setManualAddress({ ...manualAddress, postcode: e.target.value }); setAddressErrors(prev => ({ ...prev, postcode: undefined })); }}
+                      className={`w-full border rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:ring-1 transition-colors ${addressErrors.postcode ? 'border-red-400 focus:border-red-400 focus:ring-red-400' : 'border-gray-200 focus:border-black focus:ring-black'}`}
+                      placeholder="Postcode" />
+                    {addressErrors.postcode && <p className="text-xs text-red-500 mt-1">{addressErrors.postcode}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Country</label>
+                    <input type="text" value={manualAddress.country}
+                      onChange={e => setManualAddress({ ...manualAddress, country: e.target.value })}
+                      className="w-full border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
+                      placeholder="Country" />
+                  </div>
                 </div>
-              </div>
-              
-              <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Cardholder Name</label>
-                <input 
-                  type="text" 
-                  placeholder="John Doe" 
-                  className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
-                />
-              </div>
-            </div>
+              </motion.div>
+            )}
           </div>
 
-          <div className="flex items-center gap-3 text-sm text-gray-500">
-            <ShieldCheck className="w-5 h-5 text-green-500" />
-            <span>Payments are secure and encrypted.</span>
+          {/* Payment Details */}
+          <div>
+            <h2 className="text-2xl font-display font-bold text-gray-900 mb-6">Payment Details</h2>
+            <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-5 text-sm text-amber-800">
+              <Info className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>This is a <strong>demo store</strong>. No real payment is processed. Enter any values to place a test order.</span>
+            </div>
+            <div className="bg-gray-50 p-8 rounded-2xl border border-gray-100 mb-4">
+              <div className="flex items-center gap-3 mb-6">
+                <CreditCard className="w-6 h-6 text-gray-900" />
+                <h3 className="font-bold text-gray-900">Credit Card</h3>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Card Number</label>
+                  <div className="relative">
+                    <input type="text" placeholder="0000 0000 0000 0000"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors" />
+                    <Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Expiry Date</label>
+                    <input type="text" placeholder="MM/YY"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">CVC</label>
+                    <input type="text" placeholder="123"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Cardholder Name</label>
+                  <input type="text" placeholder="Name on card"
+                    className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors" />
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-gray-500">
+              <ShieldCheck className="w-5 h-5 text-green-500" />
+              <span>Payments are secure and encrypted.</span>
+            </div>
           </div>
         </div>
 
@@ -127,7 +329,6 @@ export default function Checkout() {
         <div>
           <div className="bg-[#f4f4f4] rounded-2xl p-8 sticky top-32">
             <h3 className="text-xl font-display font-bold text-gray-900 mb-6">Order Summary</h3>
-            
             <div className="space-y-4 mb-8 max-h-64 overflow-y-auto pr-2">
               {cartItems.map((item) => (
                 <div key={item.seriesId} className="flex gap-4 items-center">
@@ -138,37 +339,45 @@ export default function Checkout() {
                     <h4 className="font-bold text-gray-900 text-sm">{item.series!.name}</h4>
                     <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
                   </div>
-                  <div className="font-medium text-sm">
-                    ${(item.series!.price * item.quantity).toFixed(2)}
+                  <div className="font-medium text-sm">RM{(item.series!.price * item.quantity).toFixed(2)}</div>
+                </div>
+              ))}
+              {resolvedAccessoryItems.map((item) => (
+                <div key={`${item.accessoryId}-${item.variantId}`} className="flex gap-4 items-center">
+                  <div className="w-16 h-16 bg-white rounded-md p-2 shrink-0">
+                    {item.product.image
+                      ? <img src={item.product.image} alt={item.product.title} className="w-full h-full object-contain" />
+                      : <div className="w-full h-full bg-gray-100 rounded" />
+                    }
                   </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-gray-900 text-sm">{item.product.title}</h4>
+                    <p className="text-xs text-gray-500">{item.variant ? item.variant.label + ' · ' : ''}Qty: {item.quantity}</p>
+                  </div>
+                  <div className="font-medium text-sm">RM{(item.product.price * item.quantity).toFixed(2)}</div>
                 </div>
               ))}
             </div>
-
             <div className="h-px bg-gray-300 mb-6" />
-
             <div className="space-y-3 mb-6 text-sm text-gray-600">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <span>RM{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span>${shipping.toFixed(2)}</span>
+                <span>RM{shipping.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Tax</span>
-                <span>${tax.toFixed(2)}</span>
+                <span>Tax (6%)</span>
+                <span>RM{tax.toFixed(2)}</span>
               </div>
             </div>
-
             <div className="h-px bg-gray-300 mb-6" />
-
             <div className="flex justify-between items-center mb-8">
               <span className="text-lg font-bold text-gray-900">Total</span>
-              <span className="text-2xl font-bold text-gray-900">${total.toFixed(2)}</span>
+              <span className="text-2xl font-bold text-gray-900">RM{total.toFixed(2)}</span>
             </div>
-
             <button
               onClick={handlePayment}
               disabled={isProcessing}
@@ -176,28 +385,17 @@ export default function Checkout() {
             >
               {isProcessing ? (
                 <>
-                  <motion.div 
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-                    className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
-                  />
+                  <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                    className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full" />
                   Processing...
                 </>
               ) : (
-                `Pay $${total.toFixed(2)}`
+                `Pay RM${total.toFixed(2)}`
               )}
             </button>
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-    </svg>
   );
 }
