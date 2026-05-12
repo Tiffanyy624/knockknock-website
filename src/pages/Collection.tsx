@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useProducts } from '../hooks/useProducts';
 import { useStore } from '../store/useStore';
@@ -129,6 +129,7 @@ export default function Collection() {
                           <img
                             src={char.image}
                             alt={char.name}
+                            loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                           />
                           <span

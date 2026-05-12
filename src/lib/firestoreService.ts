@@ -1,6 +1,6 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebaseApp';
-import type { OrderItem, SavedAddress, AccessoryCartItem } from '../store/useStore';
+import type { OrderItem, SavedAddress, AccessoryCartItem, AccessoryOrderItem } from '../store/useStore';
 
 export interface FirestoreUserData {
   profile: {
@@ -12,11 +12,12 @@ export interface FirestoreUserData {
     country: string;
   };
   orders: OrderItem[];
+  accessoryOrders: AccessoryOrderItem[];
   collection: string[];
   wishlist: string[];
   characterWishlist: string[];
   savedAddresses: SavedAddress[];
-  cart: { seriesId: string; quantity: number }[];
+  cart: { seriesId: string; quantity: number; isWholeBox?: boolean }[];
   accessoryCart: AccessoryCartItem[];
 }
 

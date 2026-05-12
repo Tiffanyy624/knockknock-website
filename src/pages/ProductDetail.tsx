@@ -1,4 +1,4 @@
-import { useState, Suspense, useMemo, useCallback, useRef, useEffect, Component, type ReactNode } from 'react';
+﻿import { useState, Suspense, useMemo, useCallback, useRef, useEffect, Component, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Heart, ChevronRight, ChevronLeft, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -145,7 +145,8 @@ export default function ProductDetail() {
 
   const handleBuyNow = () => {
     if (selectedBoxes.length === 0) return;
-    addToCart(product.id, selectedBoxes.length);
+    const isWholeBox = selectedBoxes.length === boxCount;
+    addToCart(product.id, selectedBoxes.length, isWholeBox);
     showToast(`${selectedBoxes.length}x ${product.name} added to cart!`);
     setIsBoxModalOpen(false);
     navigate('/cart');
@@ -354,6 +355,7 @@ export default function ProductDetail() {
                 <img
                   src={galleryItems[lightboxIndex].image}
                   alt=""
+                  loading="lazy"
                   className="max-h-[min(72vh,560px)] w-full object-contain"
                 />
                 {galleryItems.length > 1 ? (
@@ -462,6 +464,7 @@ export default function ProductDetail() {
                 <img
                   src={storyChar.image}
                   alt={storyChar.name}
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
               </div>

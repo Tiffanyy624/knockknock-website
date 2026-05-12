@@ -22,7 +22,7 @@ function ModelLoader() {
   const { active, progress } = useProgress();
   return active ? (
     <Html center>
-      <div className="text-white/90 bg-black/70 px-4 py-2 rounded-md text-sm">Loading {Math.round(progress)}%</div>
+      <div className="text-gray-600 bg-white/90 px-4 py-2 rounded-lg font-medium shadow text-sm">Loading {Math.round(progress)}%</div>
     </Html>
   ) : null;
 }

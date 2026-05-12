@@ -2,6 +2,7 @@ import { db } from '../firebaseApp';
 import {
   collection,
   doc,
+  deleteDoc,
   getDoc,
   getDocs,
   setDoc,
@@ -24,15 +25,23 @@ export interface GlobalOrder {
 }
 
 export async function checkIsAdmin(uid: string, _email: string): Promise<boolean> {
-  // Run both reads in parallel — cuts cold-start latency roughly in half
-  try {
-    const [adminSnap, userSnap] = await Promise.all([
-      getDoc(doc(db, 'admins', uid)).catch(() => null),
-      getDoc(doc(db, 'users', uid)).catch(() => null),
-    ]);
-    if (adminSnap?.exists()) return true;
-    if (userSnap?.exists() && userSnap.data()?.isAdmin === true) return true;
-  } catch { /* fall through */ }
+  // Retry up to 3 times — Firestore connection may not be ready on cold start.
+  // Each attempt uses a parallel read for speed; only retry on network errors,
+  // not on a clean "not found" result.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, attempt * 800));
+    try {
+      const [adminSnap, userSnap] = await Promise.all([
+        getDoc(doc(db, 'admins', uid)),
+        getDoc(doc(db, 'users', uid)),
+      ]);
+      if (adminSnap.exists()) return true;
+      if (userSnap.exists() && userSnap.data()?.isAdmin === true) return true;
+      return false; // reads succeeded — this user is simply not admin
+    } catch {
+      // Network/Firestore not ready yet — retry after delay
+    }
+  }
   return false;
 }
 
@@ -107,4 +116,13 @@ export async function getAllOrders(): Promise<GlobalOrder[]> {
     query(collection(db, 'orders'), orderBy('date', 'desc'))
   );
   return snap.docs.map((d) => d.data() as GlobalOrder);
+}
+
+export async function deleteGlobalOrder(orderId: string): Promise<boolean> {
+  try {
+    await deleteDoc(doc(db, 'orders', orderId));
+    return true;
+  } catch {
+    return false;
+  }
 }

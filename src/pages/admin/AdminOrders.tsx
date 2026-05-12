@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+﻿import { useEffect, useState, useMemo } from 'react';
 import { Search, RefreshCw, AlertCircle, PackageOpen } from 'lucide-react';
 import { getAllOrders, updateOrderShippingStatus, GlobalOrder } from '../../lib/adminService';
 import { productsData } from '../../data/products';
@@ -103,7 +103,7 @@ export default function AdminOrders() {
                 onClick={() => setFilter(tab.id)}
                 className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   filter === tab.id
-                    ? 'bg-[#0a0a0a] text-white'
+                    ? 'bg-[#0c0c0a] text-white'
                     : 'text-gray-500 hover:bg-gray-100'
                 }`}
               >

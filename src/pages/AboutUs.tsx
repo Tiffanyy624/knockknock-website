@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { productsData } from '../data/products';
 
 const PILLARS = [
@@ -189,7 +189,7 @@ export default function AboutUs() {
           </p>
           <Link
             to="/product"
-            className="mt-10 inline-flex items-center gap-2 rounded-full bg-[#0a0a0a] px-9 py-4 text-[11px] font-bold uppercase tracking-[0.25em] text-white transition-all hover:bg-stone-800"
+            className="mt-10 inline-flex items-center gap-2 rounded-full bg-[#0c0c0a] px-9 py-4 text-[11px] font-bold uppercase tracking-[0.25em] text-white transition-all hover:bg-stone-800"
           >
             Start Collecting
           </Link>

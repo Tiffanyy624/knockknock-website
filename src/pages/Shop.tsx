@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useProducts } from '../hooks/useProducts';
 import { Search, ArrowRight, Boxes } from 'lucide-react';
@@ -78,7 +78,7 @@ export default function Shop() {
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="mt-4 text-sm font-semibold text-[#2d8a8a] hover:underline"
+              className="mt-4 text-sm font-semibold text-[#2d7a7a] hover:underline"
             >
               Clear search
             </button>
@@ -109,6 +109,7 @@ export default function Shop() {
                       <img
                         src={series.image}
                         alt={series.name}
+                        loading="lazy"
                         className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
                       />
                       {/* Dark reveal overlay */}
@@ -144,7 +145,7 @@ export default function Shop() {
                     </p>
                     <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-4">
                       <span className="text-base font-bold text-stone-900">RM{series.price.toFixed(2)}</span>
-                      <span className="flex items-center gap-1 text-sm font-semibold text-[#2d8a8a]">
+                      <span className="flex items-center gap-1 text-sm font-semibold text-[#2d7a7a]">
                         Open series <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>

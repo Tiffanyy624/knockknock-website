@@ -14,9 +14,18 @@ service cloud.firestore {
     // ── User profiles ──────────────────────────────────────────────────────────
     // Each signed-in user may read and write only their own document.
     // Admins may also read/write any user document (e.g. syncing shippingStatus).
+    // Users CANNOT set isAdmin:true on their own doc — only admins can write that field.
     match /users/{userId} {
-      allow read, write: if request.auth != null &&
+      allow read: if request.auth != null &&
         (request.auth.uid == userId || isAdmin());
+
+      // Regular user write: allowed only when the resulting doc does NOT have isAdmin:true
+      allow write: if request.auth != null &&
+        request.auth.uid == userId &&
+        request.resource.data.get('isAdmin', false) == false;
+
+      // Admin write: unrestricted (needed for shippingStatus sync etc.)
+      allow write: if isAdmin();
     }
 
     // ── Admins collection ──────────────────────────────────────────────────────

@@ -1,9 +1,22 @@
-import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { productsData } from '../data/products';
-import CardSwap, { Card } from '../components/CardSwap';
+import AwanLaratDivider from '../components/AwanLaratDivider';
+
+function BungaRaya() {
+  return (
+    <svg className="inline-block h-2.5 w-2.5 shrink-0 opacity-70" viewBox="0 0 20 20" fill="#85e0e0" aria-hidden>
+      <path d="M10,1 C8.5,4.5 8.5,7.5 10,9 C11.5,7.5 11.5,4.5 10,1Z"/>
+      <path d="M10,1 C8.5,4.5 8.5,7.5 10,9 C11.5,7.5 11.5,4.5 10,1Z" transform="rotate(72 10 10)"/>
+      <path d="M10,1 C8.5,4.5 8.5,7.5 10,9 C11.5,7.5 11.5,4.5 10,1Z" transform="rotate(144 10 10)"/>
+      <path d="M10,1 C8.5,4.5 8.5,7.5 10,9 C11.5,7.5 11.5,4.5 10,1Z" transform="rotate(216 10 10)"/>
+      <path d="M10,1 C8.5,4.5 8.5,7.5 10,9 C11.5,7.5 11.5,4.5 10,1Z" transform="rotate(288 10 10)"/>
+      <circle cx="10" cy="10" r="2.5"/>
+    </svg>
+  );
+}
 
 const BANNER_SLIDES = [
   {
@@ -35,54 +48,10 @@ const BANNER_SLIDES = [
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
-  const [zoomPosterId, setZoomPosterId] = useState<string | null>(null);
-  const posterZoomTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const cardSwapWrapRef = useRef<HTMLDivElement>(null);
-  const [cardSwapSize, setCardSwapSize] = useState({ w: 700, h: 360 });
-  const CARD_STACK_V = 52;
-  const CARD_STACK_X = 48;
+  const [storyIdx, setStoryIdx] = useState(0);
+  const [storyPaused, setStoryPaused] = useState(false);
+  const storyCount = useRef(0);
 
-  useEffect(() => {
-    return () => {
-      posterZoomTimers.current.forEach(clearTimeout);
-      posterZoomTimers.current.clear();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const el = cardSwapWrapRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-
-    const measure = (cw: number) => {
-      const w = Math.min(Math.max(280, cw), 920);
-      const h = Math.round(w * (360 / 720));
-      setCardSwapSize({ w, h });
-    };
-
-    const ro = new ResizeObserver((entries) => {
-      const cr = entries[0]?.contentRect;
-      if (!cr) return;
-      measure(cr.width);
-    });
-    ro.observe(el);
-    measure(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, []);
-
-  const handlePosterEnter = (id: string) => {
-    const prev = posterZoomTimers.current.get(id);
-    if (prev) clearTimeout(prev);
-    const t = setTimeout(() => setZoomPosterId(id), 650);
-    posterZoomTimers.current.set(id, t);
-  };
-
-  const handlePosterLeave = (id: string) => {
-    const t = posterZoomTimers.current.get(id);
-    if (t) clearTimeout(t);
-    posterZoomTimers.current.delete(id);
-    setZoomPosterId((cur) => (cur === id ? null : cur));
-  };
-  
   const stories = [
     {
       name: 'EMBROIDERED DREAM',
@@ -107,13 +76,23 @@ export default function Home() {
   // Auto-play banner
   useEffect(() => {
     if (isHovering) return;
-    
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % BANNER_SLIDES.length);
     }, 5000);
-    
     return () => clearInterval(timer);
   }, [isHovering]);
+
+  useEffect(() => {
+    storyCount.current = stories.length;
+  });
+
+  useEffect(() => {
+    if (storyPaused) return;
+    const t = setInterval(() => {
+      setStoryIdx((i) => (i + 1) % storyCount.current);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [storyPaused]);
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % BANNER_SLIDES.length);
@@ -127,7 +106,7 @@ export default function Home() {
     <div className="min-h-screen pt-20 pb-0">
       {/* Hero Banner Carousel */}
       <section 
-        className="relative w-full h-[60vh] md:h-[80vh] bg-[#0a0a0a] overflow-hidden group"
+        className="relative w-full h-[60vh] md:h-[80vh] bg-[#0c0c0a] overflow-hidden group"
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
       >
@@ -157,7 +136,7 @@ export default function Home() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.8 }}
-                  whileHover={{ scale: 1.04, backgroundColor: 'rgba(255,255,255,1)', color: '#0a0a0a' }}
+                  whileHover={{ scale: 1.04, backgroundColor: 'rgba(255,255,255,1)', color: '#0c0c0a' }}
                   className="px-10 py-4 rounded-full font-semibold text-sm tracking-[0.2em] uppercase transition-colors border border-white/20 backdrop-blur-sm"
                   style={{ backgroundColor: 'rgba(30, 30, 30, 0.7)', color: '#d4d4d4' }}
                 >
@@ -167,9 +146,9 @@ export default function Home() {
             </div>
           </motion.div>
         </AnimatePresence>
-        
+
         {/* Arrows */}
-        <button 
+        <button
           onClick={prevSlide}
           className="absolute left-6 md:left-12 top-1/2 -translate-y-1/2 w-14 h-14 bg-white/10 backdrop-blur-md border border-white/20 rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-white hover:text-black text-white z-20"
         >
@@ -197,27 +176,35 @@ export default function Home() {
       </section>
 
       {/* Marquee ticker */}
-      <div className="bg-[#0a0a0a] overflow-hidden py-3.5 flex items-center select-none">
+      <div className="bg-[#0c0c0a] overflow-hidden py-3.5 flex items-center select-none">
         <div className="flex animate-marquee whitespace-nowrap">
           {Array.from({ length: 4 }).map((_, i) => (
             <span key={i} className="flex items-center gap-7 px-7 text-[10px] font-bold tracking-[0.45em] uppercase text-[#85e0e0] shrink-0">
               KNOCK KNOCK
-              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
-              BLIND BOX COLLECTIBLES
-              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
-              MALAYSIAN HERITAGE
-              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
-              LIMITED EDITION
-              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
-              SECRET RARE
-              <span className="w-1 h-1 rounded-full bg-[#85e0e0]/60 inline-block" />
+              <BungaRaya />
+              WARISAN BUDAYA
+              <BungaRaya />
+              KOLEKSI TERHAD
+              <BungaRaya />
+              SENI MALAYSIA
+              <BungaRaya />
+              EDISI ISTIMEWA
+              <BungaRaya />
             </span>
           ))}
         </div>
       </div>
 
       {/* Coming Soon Section */}
-      <section className="layout-prose py-16 md:py-20">
+      <section className="relative overflow-hidden py-16 md:py-20">
+        {/* Bunga Raya watermark */}
+        <img src="/bunga-raya-light.svg" alt="" aria-hidden
+          className="pointer-events-none select-none absolute -top-8 right-4 md:right-20 w-[240px] h-[240px] opacity-[0.07] rotate-6 z-0"
+        />
+        <img src="/hibiscus-bunga-raya.png" alt="" aria-hidden
+          className="pointer-events-none select-none absolute -bottom-10 -left-16 w-[420px] h-[420px] opacity-[0.18] mix-blend-multiply -rotate-12 z-0"
+        />
+        <div className="layout-prose relative z-10">
         {/* Header row */}
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -300,7 +287,10 @@ export default function Home() {
             Browse series →
           </Link>
         </div>
+        </div>{/* end layout-prose */}
       </section>
+
+      <AwanLaratDivider variant="light" opacity={0.55} />
 
       {/* Knock Now Section */}
       <section className="border-y border-stone-200/65 bg-[color-mix(in_srgb,white_52%,transparent)] py-16 backdrop-blur-md md:py-20">
@@ -326,36 +316,29 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="relative grid grid-cols-2 items-start gap-4 md:grid-cols-4 md:gap-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
             {productsData.slice(0, 4).map((product) => (
               <Link
                 key={product.id}
                 to={`/product/${product.id}#product-3d-viewer`}
-                className={`group block relative ${zoomPosterId === product.id ? 'z-40' : 'z-0'}`}
+                className="group block"
               >
-                <div
-                  className={`aspect-square rounded-2xl mb-3 border border-white/50 bg-white/70 p-3 cursor-zoom-in backdrop-blur-sm transition-[box-shadow,transform] duration-300 ease-out md:mb-4 md:p-4 ${
-                    zoomPosterId === product.id
-                      ? 'overflow-visible shadow-2xl ring-1 ring-black/[0.06]'
-                      : 'overflow-hidden shadow-sm group-hover:shadow-md'
-                  }`}
-                  onMouseEnter={() => handlePosterEnter(product.id)}
-                  onMouseLeave={() => handlePosterLeave(product.id)}
-                >
+                <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-sm transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-xl">
                   <img
                     src={product.image}
                     alt={product.name}
-                    className={`w-full h-full object-contain origin-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-                      zoomPosterId === product.id
-                        ? 'scale-[1.85] mix-blend-normal drop-shadow-md'
-                        : 'scale-100 mix-blend-multiply'
-                    }`}
+                    className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                   />
+                  {/* Bottom gradient + name overlay */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-4 pb-4 pt-10">
+                    <h3 className="font-display text-[13px] font-bold leading-snug text-white md:text-[14px]">
+                      {product.name}
+                    </h3>
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.3em] text-[#85e0e0]/80">
+                      View →
+                    </p>
+                  </div>
                 </div>
-                <h3 className="font-display font-semibold text-stone-900 mb-0.5 line-clamp-2 text-[13px] leading-snug md:text-[15px]">
-                  {product.name}
-                </h3>
-                
               </Link>
             ))}
           </div>
@@ -366,24 +349,34 @@ export default function Home() {
       <section
         className="relative overflow-hidden bg-[#0c0c0a] py-20 md:py-28"
         style={{
-          backgroundImage: [
-            'repeating-linear-gradient(45deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 50%)',
-            'repeating-linear-gradient(-45deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 1px, transparent 1px, transparent 50%)',
-          ].join(', '),
-          backgroundSize: '28px 28px',
+          backgroundImage: "url('/batik-tile-dark.svg')",
+          backgroundSize: '90px 90px',
+          backgroundRepeat: 'repeat',
         }}
       >
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/80 via-transparent to-[#0c0c0a]/80" aria-hidden />
+        {/* Batik opacity control + edge vignette */}
+        <div className="pointer-events-none absolute inset-0 bg-[#0c0c0a]/88" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/70 via-transparent to-[#0c0c0a]/70" aria-hidden />
+
+        {/* Hibiscus hero decoration */}
+        <img src="/hibiscus-bunga-raya.png" alt="" aria-hidden
+          className="pointer-events-none select-none absolute -bottom-16 -right-20 w-[520px] h-[520px] opacity-60 mix-blend-screen z-0 md:-right-8 md:w-[600px] md:h-[600px]"
+        />
+        {/* Bunga Raya watermarks */}
+        <img src="/bunga-raya-dark.svg" alt="" aria-hidden
+          className="pointer-events-none select-none absolute top-8 -left-10 w-[220px] h-[220px] opacity-[0.09] -rotate-12 z-0"
+        />
+        <AwanLaratDivider variant="dark" opacity={0.7} className="relative z-10 mb-6" />
         <div className="layout-prose relative z-10">
           <div className="mb-12 flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/55">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.55em] text-[#c9a257]/70">
                 Akar Budaya · Cultural Roots
               </p>
               <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-[2.125rem]">
                 Born from Malaysian Heritage
               </h2>
-              <div className="mt-5 h-px w-12 bg-[#85e0e0]/40" />
+              <div className="mt-5 h-px w-12 bg-[#c9a257]/50" />
               <p className="mt-4 max-w-lg text-[14px] leading-relaxed text-white/40">
                 Every series we create is rooted in a living Malaysian tradition — ancient craftsmanship translated into collectible form for a new generation.
               </p>
@@ -427,14 +420,14 @@ export default function Home() {
                 key={item.num}
                 className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6"
               >
-                <span className="mb-4 block text-[11px] font-bold tabular-nums text-[#85e0e0]/35">
+                <span className="mb-4 block text-[11px] font-bold tabular-nums text-[#c9a257]/60">
                   {item.num}
                 </span>
                 <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#85e0e0]/45 mb-1.5">
                   {item.subtitle}
                 </p>
                 <h3 className="font-display text-lg font-bold text-white mb-3">{item.title}</h3>
-                <div className="mb-3 h-px w-7 bg-[#85e0e0]/25" />
+                <div className="mb-3 h-px w-7 bg-[#c9a257]/35" />
                 <p className="text-[12.5px] leading-[1.7] text-white/35">{item.body}</p>
               </div>
             ))}
@@ -461,72 +454,88 @@ export default function Home() {
           </Link>
         </div>
 
-        {/* No backdrop-blur — was the main source of animation jank */}
-        <div
-          ref={cardSwapWrapRef}
-          className="relative w-full overflow-hidden rounded-[1.5rem] border border-stone-200/50 bg-white p-3 shadow-sm sm:p-4 md:rounded-[1.75rem] md:p-5"
-          style={{
-            minHeight: cardSwapSize.h + (stories.length - 1) * CARD_STACK_V + 64,
-          }}
-        >
-          <CardSwap
-            width={cardSwapSize.w}
-            height={cardSwapSize.h}
-            cardDistance={CARD_STACK_X}
-            verticalDistance={CARD_STACK_V}
-            delay={5200}
-            pauseOnHover
-            skewAmount={2}
-            easing="elastic"
+        {/* Option 3: Left directory + Right card */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_2fr] md:gap-6">
+
+          {/* Left: story list */}
+          <div className="flex flex-col justify-center gap-1">
+            {stories.map((story, idx) => (
+              <button
+                key={idx}
+                onClick={() => setStoryIdx(idx)}
+                className={`group flex items-start gap-4 rounded-xl px-4 py-3.5 text-left transition-all duration-200 ${
+                  idx === storyIdx ? 'bg-stone-100' : 'hover:bg-stone-50'
+                }`}
+              >
+                {/* Active bar */}
+                <div className={`mt-1 h-full w-0.5 shrink-0 self-stretch rounded-full transition-colors ${
+                  idx === storyIdx ? 'bg-[#85e0e0]' : 'bg-stone-200 group-hover:bg-stone-300'
+                }`} />
+                <div>
+                  <p className={`text-[9px] font-bold uppercase tracking-[0.35em] transition-colors ${
+                    idx === storyIdx ? 'text-[#85e0e0]' : 'text-stone-300 group-hover:text-stone-400'
+                  }`}>
+                    {String(idx + 1).padStart(2, '0')} · {story.title}
+                  </p>
+                  <h4 className={`mt-0.5 font-display text-[14px] font-bold tracking-tight transition-colors md:text-[15px] ${
+                    idx === storyIdx ? 'text-stone-900' : 'text-stone-400 group-hover:text-stone-600'
+                  }`}>
+                    {story.name}
+                  </h4>
+                  {idx === storyIdx && (
+                    <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-stone-500">
+                      {story.desc.split('\n')[0]}
+                    </p>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Right: card */}
+          <div
+            className="relative overflow-hidden rounded-2xl aspect-[4/3] md:aspect-auto md:h-auto"
+            style={{ minHeight: 280 }}
+            onMouseEnter={() => setStoryPaused(true)}
+            onMouseLeave={() => setStoryPaused(false)}
           >
             {stories.map((story, idx) => (
-              <Card key={idx}>
-                {/* Full-bleed magazine style */}
-                <div className="relative h-full w-full overflow-hidden">
-                  {/* Background image */}
-                  <img
-                    src={story.image}
-                    alt={story.name}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    draggable={false}
-                  />
-                  {/* Gradient overlays */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/5" aria-hidden />
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" aria-hidden />
+              <div
+                key={idx}
+                className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${idx === storyIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+              >
+                <img
+                  src={story.image}
+                  alt={story.name}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  draggable={false}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/5" aria-hidden />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" aria-hidden />
 
-                  {/* Ghost number — top right */}
-                  <span className="absolute right-5 top-4 select-none font-display text-[5rem] font-black leading-none text-white/[0.06] md:text-[7rem]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
+                <span className="absolute right-5 top-4 select-none font-display text-[5rem] font-black leading-none text-white/[0.06] md:text-[7rem]">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-[0.5em] text-[#85e0e0]/55 md:left-7">
+                  Series · {String(idx + 1).padStart(2, '0')}
+                </span>
 
-                  {/* Series label — top left */}
-                  <span className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-[0.5em] text-[#85e0e0]/55 md:left-7">
-                    Series · {String(idx + 1).padStart(2, '0')}
-                  </span>
-
-                  {/* Bottom content */}
-                  <div className="absolute bottom-0 left-0 right-0 px-5 pb-5 pt-12 md:px-7 md:pb-7">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.32em] text-[#85e0e0]/70">
-                      {story.title}
-                    </p>
-                    <h3 className="font-display text-xl font-bold leading-tight tracking-tight text-white md:text-2xl lg:text-[1.65rem]">
-                      {story.name}
-                    </h3>
-                    <div className="my-3 h-px w-10 bg-[#85e0e0]/30" />
-                    <p className="line-clamp-2 text-[12px] leading-relaxed text-white/45 md:text-[13px]">
-                      {story.desc.split('\n\n')[0]}
-                    </p>
-                    <div className="mt-4 flex items-center gap-3">
-                      <span className="text-[9px] font-bold uppercase tracking-[0.45em] text-white/20">
-                        KNOCK Collection
-                      </span>
-                      <div className="h-px flex-1 bg-white/[0.07]" />
-                    </div>
-                  </div>
+                <div className="absolute bottom-0 left-0 right-0 px-5 pb-5 pt-12 md:px-7 md:pb-7">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.32em] text-[#85e0e0]/70">
+                    {story.title}
+                  </p>
+                  <h3 className="font-display text-xl font-bold leading-tight tracking-tight text-white md:text-2xl lg:text-[1.65rem]">
+                    {story.name}
+                  </h3>
+                  <div className="my-3 h-px w-10 bg-[#85e0e0]/30" />
+                  <p className="line-clamp-2 text-[12px] leading-relaxed text-white/45 md:text-[13px]">
+                    {story.desc.split('\n\n')[0]}
+                  </p>
                 </div>
-              </Card>
+              </div>
             ))}
-          </CardSwap>
+          </div>
+
         </div>
       </section>
     </div>

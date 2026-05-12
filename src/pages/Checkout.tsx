@@ -21,7 +21,8 @@ export default function Checkout() {
   const { cart, accessoryCart, placeOrder, user, savedAddresses, showToast } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const selectedIds = (location.state as { selectedIds?: string[] } | null)?.selectedIds;
+  const selectedIds = (location.state as { selectedIds?: string[]; selectedAccessoryKeys?: string[] } | null)?.selectedIds;
+  const selectedAccessoryKeys = (location.state as { selectedIds?: string[]; selectedAccessoryKeys?: string[] } | null)?.selectedAccessoryKeys;
 
   useEffect(() => {
     if (!user) {
@@ -73,12 +74,14 @@ export default function Checkout() {
     }).filter(item => item.series !== undefined);
 
   const allAccessoryProducts = [...phoneCases, ...keychains];
-  const resolvedAccessoryItems = accessoryCart.map(item => {
-    const product = allAccessoryProducts.find(p => p.id === item.accessoryId);
-    if (!product) return null;
-    const variant = product.variants?.find(v => v.id === item.variantId);
-    return { ...item, product, variant };
-  }).filter(Boolean) as { accessoryId: string; variantId: string; quantity: number; product: (typeof allAccessoryProducts)[0]; variant: { id: string; label: string } | undefined }[];
+  const resolvedAccessoryItems = accessoryCart
+    .filter(item => !selectedAccessoryKeys || selectedAccessoryKeys.includes(`${item.accessoryId}-${item.variantId}`))
+    .map(item => {
+      const product = allAccessoryProducts.find(p => p.id === item.accessoryId);
+      if (!product) return null;
+      const variant = product.variants?.find(v => v.id === item.variantId);
+      return { ...item, product, variant };
+    }).filter(Boolean) as { accessoryId: string; kind: 'phone-case' | 'keychain'; variantId: string; quantity: number; product: (typeof allAccessoryProducts)[0]; variant: { id: string; label: string } | undefined }[];
 
   const blindBoxSubtotal = cartItems.reduce((acc, item) => acc + (item.series!.price * item.quantity), 0);
   const accessorySubtotal = resolvedAccessoryItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
@@ -118,7 +121,29 @@ export default function Checkout() {
       const priceMap = Object.fromEntries(products.map((p) => [p.id, p.price]));
       const prevIds = new Set(useStore.getState().orders.map((o) => o.id));
 
-      placeOrder(priceMap);
+      // For whole-box purchases, pre-shuffle unique characters so no duplicates appear within a box
+      const preassigned: Record<string, string[]> = {};
+      for (const item of cartItems) {
+        if (item.isWholeBox && item.series) {
+          const shuffled = [...item.series.characters]
+            .sort(() => Math.random() - 0.5)
+            .map(c => c.id);
+          preassigned[item.seriesId] = shuffled.slice(0, item.quantity);
+        }
+      }
+
+      const accessoryOrderInput = resolvedAccessoryItems.map(item => ({
+        accessoryId: item.accessoryId,
+        kind: item.kind,
+        variantId: item.variantId,
+        variantLabel: item.variant?.label ?? '',
+        productTitle: item.product.title,
+        productImage: item.product.image ?? '',
+        quantity: item.quantity,
+        price: item.product.price,
+      }));
+
+      placeOrder(priceMap, preassigned, accessoryOrderInput);
 
       const newOrders = useStore.getState().orders.filter((o) => !prevIds.has(o.id));
       if (user && newOrders.length > 0) {
@@ -127,6 +152,7 @@ export default function Checkout() {
           showToast('Order saved locally — cloud sync failed. Contact support if needed.', 'error');
         }
       }
+      // accessoryOrders sync to users/{uid} automatically via the Zustand subscriber in App.tsx
 
       setIsProcessing(false);
       navigate('/order-confirmation');
@@ -155,10 +181,15 @@ export default function Checkout() {
             </div>
             <span className="text-sm mt-2 text-gray-500">cart</span>
           </div>
-          <div className="w-32 h-px bg-black -mt-6 mx-2" />
+          <div className="w-24 h-px bg-black -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">2</div>
             <span className="text-sm mt-2 text-gray-900">checkout</span>
+          </div>
+          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="flex flex-col items-center">
+            <div className="w-8 h-8 rounded-full bg-white border border-gray-300 text-gray-400 flex items-center justify-center text-sm font-bold z-10">3</div>
+            <span className="text-sm mt-2 text-gray-400">confirmation</span>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useStore } from '../store/useStore';
@@ -13,11 +13,20 @@ export default function Cart() {
   const { cart, removeFromCart, updateQuantity, accessoryCart, removeFromAccessoryCart, updateAccessoryQuantity, user, showToast } = useStore();
   const navigate = useNavigate();
   const [selectedItems, setSelectedItems] = useState<string[]>(cart.map(item => item.seriesId));
+  const [selectedAccessoryKeys, setSelectedAccessoryKeys] = useState<string[]>(
+    accessoryCart.map(item => `${item.accessoryId}-${item.variantId}`)
+  );
 
   useEffect(() => {
     const cartIds = new Set(cart.map(item => item.seriesId));
     setSelectedItems(prev => prev.filter(id => cartIds.has(id)));
   }, [cart]);
+
+  useEffect(() => {
+    const keys = new Set(accessoryCart.map(item => `${item.accessoryId}-${item.variantId}`));
+    setSelectedAccessoryKeys(prev => prev.filter(k => keys.has(k)));
+  }, [accessoryCart]);
+
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   const cartItems = cart.map(item => {
@@ -34,11 +43,14 @@ export default function Cart() {
   }).filter(Boolean) as { accessoryId: string; kind: string; variantId: string; quantity: number; product: (typeof allAccessoryProducts)[0]; variant: { id: string; label: string } | undefined }[];
 
   const selectedCartItems = cartItems.filter(item => selectedItems.includes(item.seriesId));
+  const selectedAccessoryItems = resolvedAccessoryItems.filter(item =>
+    selectedAccessoryKeys.includes(`${item.accessoryId}-${item.variantId}`)
+  );
 
   const blindBoxSubtotal = selectedCartItems.reduce((acc, item) => acc + (item.series!.price * item.quantity), 0);
-  const accessorySubtotal = resolvedAccessoryItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
+  const accessorySubtotal = selectedAccessoryItems.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
   const subtotal = blindBoxSubtotal + accessorySubtotal;
-  const shipping = (selectedCartItems.length > 0 || resolvedAccessoryItems.length > 0) ? 5.00 : 0;
+  const shipping = (selectedCartItems.length > 0 || selectedAccessoryItems.length > 0) ? 5.00 : 0;
   const tax = parseFloat((subtotal * 0.06).toFixed(2));
   const total = subtotal + shipping + tax;
 
@@ -58,13 +70,19 @@ export default function Cart() {
     }
   };
 
+  const toggleAccessorySelection = (key: string) => {
+    setSelectedAccessoryKeys(prev =>
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    );
+  };
+
   const handleCheckout = () => {
-    if (selectedCartItems.length === 0 && resolvedAccessoryItems.length === 0) return;
+    if (selectedCartItems.length === 0 && selectedAccessoryItems.length === 0) return;
     if (!user) {
       setShowAuthModal(true);
       return;
     }
-    navigate('/checkout', { state: { selectedIds: selectedItems } });
+    navigate('/checkout', { state: { selectedIds: selectedItems, selectedAccessoryKeys } });
   };
 
   const handleRemove = (seriesId: string, seriesName: string) => {
@@ -102,10 +120,15 @@ export default function Cart() {
             <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">1</div>
             <span className="text-sm mt-2 text-gray-900">cart</span>
           </div>
-          <div className="w-32 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-white border border-black text-black flex items-center justify-center text-sm font-bold z-10">2</div>
             <span className="text-sm mt-2 text-gray-500">checkout</span>
+          </div>
+          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="flex flex-col items-center">
+            <div className="w-8 h-8 rounded-full bg-white border border-gray-300 text-gray-400 flex items-center justify-center text-sm font-bold z-10">3</div>
+            <span className="text-sm mt-2 text-gray-400">confirmation</span>
           </div>
         </div>
       </div>
@@ -176,7 +199,12 @@ export default function Cart() {
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                     className="flex items-start gap-6"
                   >
-                    <div className="w-6 h-6 mt-2 shrink-0" />
+                    <button
+                      onClick={() => toggleAccessorySelection(`${item.accessoryId}-${item.variantId}`)}
+                      className={`w-6 h-6 mt-2 rounded-full flex items-center justify-center border transition-colors shrink-0 ${selectedAccessoryKeys.includes(`${item.accessoryId}-${item.variantId}`) ? 'bg-[#222] border-[#222]' : 'border-gray-300'}`}
+                    >
+                      {selectedAccessoryKeys.includes(`${item.accessoryId}-${item.variantId}`) && <Check className="w-4 h-4 text-white" />}
+                    </button>
                     <div className="w-48 h-48 bg-[#f4f4f4] rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-4">
                       {item.product.image
                         ? <img src={item.product.image} alt={item.product.title} className="max-w-full max-h-full object-contain" />
@@ -225,7 +253,7 @@ export default function Cart() {
           <div className="bg-[#f4f4f4] rounded-xl p-8 sticky top-32">
             <button
               onClick={handleCheckout}
-              disabled={selectedCartItems.length === 0 && resolvedAccessoryItems.length === 0}
+              disabled={selectedCartItems.length === 0 && selectedAccessoryItems.length === 0}
               className="w-full bg-[#85e0e0] text-black px-8 py-4 rounded-md font-bold hover:bg-[#6bd6d6] transition-colors mb-6 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {user ? 'Place Order' : 'Sign in to Checkout'}
@@ -233,9 +261,9 @@ export default function Cart() {
 
             <p className="text-sm text-gray-500 mb-8 leading-relaxed">
               By placing your order, you agree to our{' '}
-              <Link to="#" className="text-gray-700 hover:underline">Privacy policy</Link>{' '}
+              <Link to="/about-us" className="text-gray-700 hover:underline">Privacy policy</Link>{' '}
               and{' '}
-              <Link to="#" className="text-gray-700 hover:underline">Conditions of use</Link>.
+              <Link to="/about-us" className="text-gray-700 hover:underline">Conditions of use</Link>.
             </p>
 
             <div className="h-px bg-gray-300 mb-8" />
@@ -243,7 +271,7 @@ export default function Cart() {
 
             <div className="space-y-4 mb-8 text-sm text-gray-500">
               <div className="flex justify-between">
-                <span>Items ({selectedCartItems.reduce((acc, item) => acc + item.quantity, 0) + resolvedAccessoryItems.reduce((acc, item) => acc + item.quantity, 0)})</span>
+                <span>Items ({selectedCartItems.reduce((acc, item) => acc + item.quantity, 0) + selectedAccessoryItems.reduce((acc, item) => acc + item.quantity, 0)})</span>
                 <span>RM{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">

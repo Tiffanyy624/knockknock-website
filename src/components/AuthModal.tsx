@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ChevronDown } from 'lucide-react';
 import {
@@ -6,6 +6,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   sendPasswordResetEmail,
+  sendEmailVerification,
 } from 'firebase/auth';
 import { useStore } from '../store/useStore';
 import { formatFirebaseAuthError } from '../lib/firebaseAuthErrors';
@@ -25,12 +26,10 @@ const COUNTRIES = [
   { code: 'US', name: 'United States', flag: 'https://flagcdn.com/w20/us.png' },
 ];
 
-const DIAMOND_BG = {
-  backgroundImage: [
-    'repeating-linear-gradient(45deg,rgba(255,255,255,0.028) 0px,rgba(255,255,255,0.028) 1px,transparent 1px,transparent 50%)',
-    'repeating-linear-gradient(-45deg,rgba(255,255,255,0.028) 0px,rgba(255,255,255,0.028) 1px,transparent 1px,transparent 50%)',
-  ].join(','),
-  backgroundSize: '28px 28px',
+const BATIK_BG = {
+  backgroundImage: "url('/batik-tile-dark.svg')",
+  backgroundSize: '72px 72px',
+  backgroundRepeat: 'repeat' as const,
 };
 
 const inputCls =
@@ -48,7 +47,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
-  const login = useStore((state) => state.login);
+  const { login, showToast } = useStore();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,8 +92,10 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         const name = displayName.trim() || trimmedEmail.split('@')[0] || 'Member';
         try { await updateProfile(cred.user, { displayName: name }); } catch { /* optional */ }
+        try { await sendEmailVerification(cred.user); } catch { /* non-blocking */ }
         login({ uid: cred.user.uid, name, email: cred.user.email ?? trimmedEmail, phone: '', gender: '', address: '', country: selectedCountry.name });
         onClose(); setEmail(''); setPassword(''); setDisplayName('');
+        showToast('Account created! Check your email to verify your account.', 'success');
       } else {
         const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
         const u = cred.user;
@@ -130,31 +131,54 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           exit={{ opacity: 0, scale: 0.97, y: 16 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 flex w-full max-w-[800px] overflow-hidden rounded-3xl shadow-2xl"
-          style={{ minHeight: 520 }}
+          style={{ minHeight: 560 }}
         >
 
           {/* ── Left brand panel ─────────────────────────────── */}
           <div
             className="relative hidden flex-col justify-between bg-[#0c0c0a] p-10 md:flex md:w-[42%]"
-            style={DIAMOND_BG}
+            style={BATIK_BG}
           >
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/60 via-transparent to-[#0c0c0a]/80" aria-hidden />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/70 via-[#0c0c0a]/20 to-[#0c0c0a]/85" aria-hidden />
 
-            {/* Logo */}
-            <div className="relative z-10">
-              <span className="font-logo text-xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
-                KNOCKKNOCK
-              </span>
+            {/* Top: Logo + intro */}
+            <div className="relative z-10 space-y-4">
+              <div>
+                <span className="font-logo text-2xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
+                  KNOCKKNOCK
+                </span>
+              </div>
+
+              <p className="text-[13.5px] leading-relaxed text-white/55 max-w-[220px]">
+                Malaysia's first blind box collectible brand — rooted in Nusantara art, crafted for a new generation of collectors.
+              </p>
+
+              {/* Feature highlights */}
+              <div className="space-y-3 pt-2">
+                {[
+                  { icon: '◈', label: 'Blind box', desc: 'Every box hides a surprise character' },
+                  { icon: '◉', label: 'Heritage art', desc: 'Batik, wayang, keris & more' },
+                  { icon: '◎', label: 'Collect & complete', desc: 'Common · Rare · Secret rarities' },
+                ].map(({ icon, label, desc }) => (
+                  <div key={label} className="flex items-start gap-3">
+                    <span className="mt-0.5 text-[#85e0e0]/70 text-base leading-none">{icon}</span>
+                    <div>
+                      <p className="text-[11px] font-bold text-white/75 tracking-wide">{label}</p>
+                      <p className="text-[10.5px] text-white/35 leading-snug">{desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* Tagline */}
+            {/* Bottom: quote */}
             <div className="relative z-10">
-              <p className="font-serif text-[1.65rem] italic leading-[1.25] text-white/80">
+              <div className="h-px w-8 bg-[#85e0e0]/30 mb-5" />
+              <p className="font-serif text-[1.4rem] italic leading-[1.3] text-white/70">
                 "Collect the<br />soul of<br />Malaysia."
               </p>
-              <div className="mt-5 h-px w-10 bg-[#85e0e0]/40" />
-              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.45em] text-white/22">
-                Malaysian Heritage Collectibles
+              <p className="mt-4 text-[9px] font-bold uppercase tracking-[0.5em] text-white/20">
+                Akar Budaya · Warisan Nusantara
               </p>
             </div>
           </div>

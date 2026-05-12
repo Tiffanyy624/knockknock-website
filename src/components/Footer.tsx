@@ -1,14 +1,14 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 
-const DIAMOND_BG = {
-  backgroundImage: [
-    'repeating-linear-gradient(45deg,rgba(255,255,255,0.018) 0px,rgba(255,255,255,0.018) 1px,transparent 1px,transparent 50%)',
-    'repeating-linear-gradient(-45deg,rgba(255,255,255,0.018) 0px,rgba(255,255,255,0.018) 1px,transparent 1px,transparent 50%)',
-  ].join(','),
-  backgroundSize: '28px 28px',
+const BATIK_BG = {
+  backgroundImage: "url('/batik-tile-dark.svg')",
+  backgroundSize: '90px 90px',
+  backgroundRepeat: 'repeat' as const,
 };
 
-const NAV_COLS = [
+type NavLink = { label: string; to: string; href?: never } | { label: string; href: string; to?: never };
+
+const NAV_COLS: { heading: string; links: NavLink[] }[] = [
   {
     heading: 'Shop',
     links: [
@@ -31,7 +31,7 @@ const NAV_COLS = [
     links: [
       { label: 'About Us', to: '/about-us' },
       { label: 'Our Heritage', to: '/about-us' },
-      { label: 'Contact', to: '/about-us' },
+      { label: 'Contact', href: 'mailto:hello@knocktoys.my' },
     ],
   },
 ];
@@ -39,10 +39,11 @@ const NAV_COLS = [
 export default function Footer() {
   return (
     <footer
-      className="relative z-10 mt-auto border-t border-white/[0.07] bg-[#0b0b0b] text-white"
-      style={DIAMOND_BG}
+      className="relative z-10 mt-auto border-t border-white/[0.07] bg-[#0c0c0a] text-white"
+      style={BATIK_BG}
     >
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-[#0b0b0b]/70" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-[#0c0c0a]/90" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-[#0c0c0a]/60" aria-hidden />
 
       <div className="layout-prose relative z-10">
 
@@ -58,9 +59,6 @@ export default function Footer() {
             </Link>
             <p className="mt-4 text-[14px] leading-[1.8] text-stone-400">
               Celebrating the living culture of the Nusantara through collectible art — blind boxes rooted in Malaysian heritage, crafted for a new generation of collectors.
-            </p>
-            <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.45em] text-stone-600">
-              Kuala Lumpur, Malaysia
             </p>
 
             {/* Social icons */}
@@ -103,9 +101,10 @@ export default function Footer() {
                 <ul className="space-y-2.5">
                   {col.links.map((link) => (
                     <li key={link.label}>
-                      <Link to={link.to} className="text-stone-400 transition-colors hover:text-white">
-                        {link.label}
-                      </Link>
+                      {link.href
+                        ? <a href={link.href} className="text-stone-400 transition-colors hover:text-white">{link.label}</a>
+                        : <Link to={link.to!} className="text-stone-400 transition-colors hover:text-white">{link.label}</Link>
+                      }
                     </li>
                   ))}
                 </ul>

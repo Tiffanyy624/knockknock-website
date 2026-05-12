@@ -56,6 +56,7 @@ export interface OrderItem {
   shippingStatus?: 'processing' | 'shipped' | 'delivered';
   characterId?: string;
   price?: number;
+  preassignedCharacterId?: string; // set for whole-box orders; guarantees no duplicates within the box
 }
 
 export interface AccessoryCartItem {
@@ -65,13 +66,28 @@ export interface AccessoryCartItem {
   quantity: number;
 }
 
+export interface AccessoryOrderItem {
+  id: string;
+  accessoryId: string;
+  kind: 'phone-case' | 'keychain';
+  variantId: string;
+  variantLabel: string;
+  productTitle: string;
+  productImage: string;
+  quantity: number;
+  price: number;
+  date: string;
+  shippingStatus: 'processing' | 'shipped' | 'delivered';
+}
+
 interface StoreState {
   user: User | null;
   isAdmin: boolean;
   authReady: boolean;
   seriesOverrides: Record<string, { price?: number; featured?: boolean }>;
-  cart: { seriesId: string; quantity: number }[];
+  cart: { seriesId: string; quantity: number; isWholeBox?: boolean }[];
   accessoryCart: AccessoryCartItem[];
+  accessoryOrders: AccessoryOrderItem[];
   collection: string[]; // Character IDs
   wishlist: string[]; // Series IDs
   characterWishlist: string[]; // Character IDs
@@ -85,7 +101,7 @@ interface StoreState {
   setSeriesOverrides: (overrides: Record<string, { price?: number; featured?: boolean }>) => void;
   setSeriesOverride: (seriesId: string, data: { price?: number; featured?: boolean }) => void;
   updateProfile: (data: Partial<User>) => void;
-  addToCart: (seriesId: string, quantity: number) => void;
+  addToCart: (seriesId: string, quantity: number, isWholeBox?: boolean) => void;
   removeFromCart: (seriesId: string) => void;
   updateQuantity: (seriesId: string, quantity: number) => void;
   clearCart: () => void;
@@ -93,7 +109,11 @@ interface StoreState {
   removeFromAccessoryCart: (accessoryId: string, variantId: string) => void;
   updateAccessoryQuantity: (accessoryId: string, variantId: string, quantity: number) => void;
   clearAccessoryCart: () => void;
-  placeOrder: (priceMap: Record<string, number>) => void;
+  placeOrder: (
+    priceMap: Record<string, number>,
+    preassigned?: Record<string, string[]>,
+    accessoryItems?: Omit<AccessoryOrderItem, 'id' | 'date' | 'shippingStatus'>[]
+  ) => void;
   cancelOrder: (orderId: string) => void;
   unboxItem: (orderId: string, characterId: string) => void;
   unlockCharacter: (characterId: string) => void;
@@ -117,6 +137,7 @@ export const useStore = create<StoreState>()(
       seriesOverrides: {},
       cart: [],
       accessoryCart: [],
+      accessoryOrders: [],
       collection: [],
       wishlist: [],
       characterWishlist: [],
@@ -130,6 +151,7 @@ export const useStore = create<StoreState>()(
           isAdmin: false,
           cart: [],
           accessoryCart: [],
+          accessoryOrders: [],
           orders: [],
           collection: [],
           wishlist: [],
@@ -150,19 +172,19 @@ export const useStore = create<StoreState>()(
         set((state) => ({ 
           user: state.user ? { ...state.user, ...data } : null 
         })),
-      addToCart: (seriesId, quantity) =>
+      addToCart: (seriesId, quantity, isWholeBox) =>
         set((state) => {
           const existing = state.cart.find((item) => item.seriesId === seriesId);
           if (existing) {
             return {
               cart: state.cart.map((item) =>
                 item.seriesId === seriesId
-                  ? { ...item, quantity: item.quantity + quantity }
+                  ? { ...item, quantity: item.quantity + quantity, isWholeBox: isWholeBox ?? item.isWholeBox }
                   : item
               ),
             };
           }
-          return { cart: [...state.cart, { seriesId, quantity }] };
+          return { cart: [...state.cart, { seriesId, quantity, isWholeBox: isWholeBox ?? false }] };
         }),
       removeFromCart: (seriesId) =>
         set((state) => ({
@@ -208,21 +230,30 @@ export const useStore = create<StoreState>()(
           ),
         })),
       clearAccessoryCart: () => set({ accessoryCart: [] }),
-      placeOrder: (priceMap) =>
+      placeOrder: (priceMap, preassigned = {}, accessoryItems = []) =>
         set((state) => {
-          const newOrders = state.cart.flatMap((item) =>
-            Array.from({ length: item.quantity }).map(() => ({
+          const newOrders = state.cart.flatMap((item) => {
+            const chars = preassigned[item.seriesId] ?? [];
+            return Array.from({ length: item.quantity }).map((_, idx) => ({
               id: Math.random().toString(36).substring(2, 11),
               seriesId: item.seriesId,
               date: new Date().toISOString(),
               status: 'to-unbox' as const,
               shippingStatus: 'processing' as const,
               price: priceMap[item.seriesId] ?? 0,
-            }))
-          );
+              ...(chars[idx] ? { preassignedCharacterId: chars[idx] } : {}),
+            }));
+          });
+          const newAccessoryOrders: AccessoryOrderItem[] = accessoryItems.map((item) => ({
+            ...item,
+            id: Math.random().toString(36).substring(2, 11),
+            date: new Date().toISOString(),
+            shippingStatus: 'processing' as const,
+          }));
           return {
             cart: [],
             accessoryCart: [],
+            accessoryOrders: [...state.accessoryOrders, ...newAccessoryOrders],
             orders: [...state.orders, ...newOrders],
           };
         }),

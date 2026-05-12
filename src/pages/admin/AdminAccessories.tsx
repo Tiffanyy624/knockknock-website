@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Plus, Pencil, Trash2, Loader2, Upload, Check, X } from 'lucide-react';
 import { useAccessories } from '../../context/AccessoriesContext';
 import { useStore } from '../../store/useStore';
@@ -128,7 +128,7 @@ export default function AdminAccessories() {
           </button>
           <button
             onClick={openAdd}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0a0a0a] text-sm font-semibold text-white hover:bg-[#222] transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0c0c0a] text-sm font-semibold text-white hover:bg-[#222] transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add item
@@ -257,7 +257,7 @@ export default function AdminAccessories() {
                       onClick={() => setForm((f) => ({ ...f, kind: k }))}
                       className={`flex-1 py-2 rounded-lg text-sm font-semibold border transition-all ${
                         form.kind === k
-                          ? 'bg-[#0a0a0a] text-white border-[#0a0a0a]'
+                          ? 'bg-[#0c0c0a] text-white border-[#0c0c0a]'
                           : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
                       }`}
                     >
@@ -413,7 +413,7 @@ export default function AdminAccessories() {
               <button
                 onClick={handleSave}
                 disabled={saving || !form.id.trim() || !form.title.trim()}
-                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0a0a0a] text-sm font-semibold text-white hover:bg-[#222] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0c0c0a] text-sm font-semibold text-white hover:bg-[#222] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 {editingId ? 'Save changes' : 'Create item'}

@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route, Link, useLocation } from 'react-router-dom';
+﻿import { Navigate, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { signOut } from 'firebase/auth';
 import { LayoutDashboard, Package, Box, Gem, LogOut, ShieldCheck } from 'lucide-react';
 import { useStore } from '../../store/useStore';
@@ -22,8 +22,9 @@ export default function AdminLayout() {
   const logout = useStore((s) => s.logout);
   const location = useLocation();
 
-  // Show spinner only while Firebase is still resolving AND no cached admin status
-  if (!authReady && !isAdmin) {
+  // Always wait for Firebase to resolve before making access decisions.
+  // Never skip based on cached isAdmin — localStorage is user-writable.
+  if (!authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f5f5f5]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-gray-800" />
@@ -31,11 +32,7 @@ export default function AdminLayout() {
     );
   }
 
-  // Firebase resolved: definitely not admin — redirect
-  if (authReady && (!user || !isAdmin)) return <Navigate to="/" replace />;
-
-  // Pre-auth with cached isAdmin: still needs user object
-  if (!user) return <Navigate to="/" replace />;
+  if (!user || !isAdmin) return <Navigate to="/" replace />;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -45,7 +42,7 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen flex bg-[#f5f5f5]">
       {/* Sidebar */}
-      <aside className="w-64 min-h-screen bg-[#0a0a0a] text-white flex flex-col fixed top-0 left-0 z-50">
+      <aside className="w-64 min-h-screen bg-[#0c0c0a] text-white flex flex-col fixed top-0 left-0 z-50">
         <div className="p-6 border-b border-white/10">
           <span className="font-logo text-xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
             KNOCKKNOCK

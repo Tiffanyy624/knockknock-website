@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Sparkles, KeyRound, Smartphone } from 'lucide-react';
 
@@ -94,7 +94,7 @@ export default function Category() {
                     <p className="mt-6 flex-1 text-[14px] leading-[1.75] text-stone-600">{cat.blurb}</p>
 
                     <div className="mt-8 flex items-center justify-between border-t border-stone-200/70 pt-5 text-sm font-semibold text-stone-800">
-                      <span className="transition-colors group-hover:text-[#2d8a8a]">
+                      <span className="transition-colors group-hover:text-[#2d7a7a]">
                         {cat.id === 'product' ? 'View products' : 'Explore'}
                       </span>
                       <ArrowUpRight className="h-4 w-4 text-[#85e0e0] transition-transform duration-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

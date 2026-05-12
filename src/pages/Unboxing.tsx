@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+﻿import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { useStore } from '../store/useStore';
 import { syncUnboxToGlobal } from '../lib/adminService';
@@ -9,6 +9,7 @@ import { PackageOpen, Sparkles, X } from 'lucide-react';
 
 export default function Unboxing() {
   const products = useProducts();
+  const navigate = useNavigate();
   const { orders, unboxItem, showToast } = useStore();
   
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
@@ -22,23 +23,29 @@ export default function Unboxing() {
   const handleStartUnbox = (orderId: string, seriesId: string) => {
     setActiveOrderId(orderId);
     setUnboxingState('shaking');
-    
+
     const series = products.find(p => p.id === seriesId);
     if (!series) return;
 
-    // Simulate random pull
-    const rand = Math.random();
-    let selectedChar;
-    const secrets = series.characters.filter(c => c.rarity === 'Secret');
-    const rares = series.characters.filter(c => c.rarity === 'Rare');
-    const commons = series.characters.filter(c => c.rarity === 'Common');
+    // Whole-box orders have a pre-assigned character to guarantee no duplicates within the box
+    const order = orders.find(o => o.id === orderId);
+    let selectedChar = order?.preassignedCharacterId
+      ? series.characters.find(c => c.id === order.preassignedCharacterId)
+      : undefined;
 
-    if (rand > 0.95 && secrets.length > 0) {
-      selectedChar = secrets[Math.floor(Math.random() * secrets.length)];
-    } else if (rand > 0.7 && rares.length > 0) {
-      selectedChar = rares[Math.floor(Math.random() * rares.length)];
-    } else {
-      selectedChar = commons[Math.floor(Math.random() * commons.length)];
+    // Fallback: random draw for single pulls
+    if (!selectedChar) {
+      const rand = Math.random();
+      const secrets = series.characters.filter(c => c.rarity === 'Secret');
+      const rares = series.characters.filter(c => c.rarity === 'Rare');
+      const commons = series.characters.filter(c => c.rarity === 'Common');
+      if (rand > 0.95 && secrets.length > 0) {
+        selectedChar = secrets[Math.floor(Math.random() * secrets.length)];
+      } else if (rand > 0.7 && rares.length > 0) {
+        selectedChar = rares[Math.floor(Math.random() * rares.length)];
+      } else {
+        selectedChar = commons[Math.floor(Math.random() * commons.length)];
+      }
     }
 
     setRevealedCharacter(selectedChar);
@@ -51,18 +58,18 @@ export default function Unboxing() {
         unboxItem(orderId, selectedChar.id);
         syncUnboxToGlobal(orderId, selectedChar.id);
         showToast(`You got ${selectedChar.name}! (${selectedChar.rarity})`, selectedChar.rarity === 'Secret' ? 'success' : 'info');
-        if (selectedChar.rarity !== 'Common') {
-          setTimeout(() => {
-            confetti({
-              particleCount: selectedChar.rarity === 'Secret' ? 200 : 100,
-              spread: selectedChar.rarity === 'Secret' ? 120 : 80,
-              origin: { y: 0.5 },
-              colors: selectedChar.rarity === 'Secret'
-                ? ['#a855f7', '#ec4899', '#fbbf24', '#ffffff']
-                : ['#85e0e0', '#fbbf24', '#ffffff'],
-            });
-          }, 400);
-        }
+        setTimeout(() => {
+          confetti({
+            particleCount: selectedChar.rarity === 'Secret' ? 200 : selectedChar.rarity === 'Rare' ? 100 : 50,
+            spread: selectedChar.rarity === 'Secret' ? 120 : selectedChar.rarity === 'Rare' ? 80 : 55,
+            origin: { y: 0.5 },
+            colors: selectedChar.rarity === 'Secret'
+              ? ['#a855f7', '#ec4899', '#fbbf24', '#ffffff']
+              : selectedChar.rarity === 'Rare'
+              ? ['#85e0e0', '#fbbf24', '#ffffff']
+              : ['#85e0e0', '#a8d8a8', '#d4e8d4', '#ffffff'],
+          });
+        }, 400);
       }, 1500);
     }, 2000);
   };
@@ -74,57 +81,59 @@ export default function Unboxing() {
   };
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 bg-[#0a0a0a] text-white">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-5xl font-display font-black tracking-tight mb-4">
-            UNBOXING ROOM
+    <div className="min-h-screen pt-28 pb-24 px-6 bg-[#18181a] text-white">
+      <div className="max-w-5xl mx-auto">
+        <div className="mb-10">
+          <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-[#85e0e0]/60 mb-2">My Orders</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
+            Unboxing Room
           </h1>
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            Your recent purchases are waiting to be opened. Discover which character is hiding inside!
-          </p>
-          <div className="w-12 h-1 bg-[#85e0e0] mx-auto mt-8" />
+          <div className="mt-4 h-px w-12 bg-[#85e0e0]" />
         </div>
 
         {toUnbox.length === 0 && unboxed.length === 0 ? (
-          <div className="text-center py-24 bg-white/5 rounded-3xl border border-white/10 backdrop-blur-sm">
-            <PackageOpen className="w-16 h-16 text-gray-600 mx-auto mb-6" />
-            <h2 className="text-2xl font-bold mb-4">No boxes to open</h2>
-            <p className="text-gray-400 mb-8">Head to the shop to get some blind boxes!</p>
-            <Link to="/product" className="inline-block bg-white text-black px-8 py-4 rounded-full font-bold hover:bg-gray-200 transition-colors">
+          <div className="text-center py-24 bg-white/[0.06] rounded-3xl border border-white/10">
+            <PackageOpen className="w-14 h-14 text-white/20 mx-auto mb-5" />
+            <h2 className="text-xl font-bold text-white/70 mb-2">No boxes to open</h2>
+            <p className="text-white/35 text-sm mb-8">Head to the shop to get your first blind box.</p>
+            <Link to="/product" className="inline-block bg-[#85e0e0] text-stone-900 px-8 py-3 rounded-full text-sm font-bold hover:bg-white transition-colors">
               Go to Shop
             </Link>
           </div>
         ) : (
-          <div className="space-y-16">
+          <div className="space-y-14">
             {/* Ready to Unbox */}
             {toUnbox.length > 0 && (
               <section>
-                <h2 className="text-2xl font-display font-bold mb-8 flex items-center gap-3">
-                  <Sparkles className="w-6 h-6 text-[#85e0e0]" />
-                  Ready to Unbox ({toUnbox.length})
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#85e0e0]/70 mb-6 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#85e0e0]" />
+                  Ready to Open · {toUnbox.length}
                 </h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                   {toUnbox.map((order) => {
                     const series = products.find(p => p.id === order.seriesId);
                     if (!series) return null;
-                    
                     return (
-                      <motion.div 
+                      <motion.div
                         key={order.id}
-                        whileHover={{ y: -10 }}
-                        className="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col items-center text-center cursor-pointer group"
+                        whileHover={{ y: -6 }}
+                        className="bg-white/[0.07] border border-white/10 rounded-2xl overflow-hidden hover:border-[#85e0e0]/40 hover:bg-white/[0.10] transition-all cursor-pointer group"
                         onClick={() => handleStartUnbox(order.id, order.seriesId)}
                       >
-                        <div className="w-32 h-32 mb-6 relative">
-                          <img src={series.image} alt={series.name} className="w-full h-full object-contain drop-shadow-2xl group-hover:scale-110 transition-transform duration-500" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent rounded-lg" />
+                        <div className="aspect-square w-full overflow-hidden bg-white/[0.04]">
+                          <img
+                            src={series.image}
+                            alt={series.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
                         </div>
-                        <h3 className="font-bold text-sm mb-1">{series.name}</h3>
-                        <p className="text-xs text-gray-500 mb-6">Order #{order.id.toUpperCase()}</p>
-                        <button className="w-full py-3 bg-[#85e0e0] text-black font-bold text-sm rounded-full hover:bg-white transition-colors">
-                          OPEN NOW
-                        </button>
+                        <div className="p-4">
+                          <h3 className="font-bold text-sm text-white mb-0.5 truncate">{series.name}</h3>
+                          <p className="text-[11px] text-white/35 mb-3">#{order.id.toUpperCase()}</p>
+                          <button className="w-full py-2.5 bg-[#85e0e0] text-stone-900 font-bold text-xs rounded-xl hover:bg-white transition-colors">
+                            OPEN NOW
+                          </button>
+                        </div>
                       </motion.div>
                     );
                   })}
@@ -135,22 +144,27 @@ export default function Unboxing() {
             {/* Previously Unboxed */}
             {unboxed.length > 0 && (
               <section>
-                <h2 className="text-2xl font-display font-bold mb-8 text-gray-500">
-                  Previously Unboxed ({unboxed.length})
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/30 mb-6">
+                  Opened · {unboxed.length}
                 </h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 opacity-70">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                   {unboxed.map((order) => {
                     const series = products.find(p => p.id === order.seriesId);
                     const character = series?.characters.find(c => c.id === order.characterId);
                     if (!series || !character) return null;
-                    
                     return (
-                      <div key={order.id} className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col items-center text-center">
-                        <div className="w-20 h-20 mb-3">
-                          <img src={character.image} alt={character.name} className="w-full h-full object-contain drop-shadow-lg" />
+                      <div key={order.id} className="bg-white/[0.06] border border-white/8 rounded-xl overflow-hidden">
+                        <div className="aspect-square w-full overflow-hidden bg-white/[0.04]">
+                          <img
+                            src={character.image}
+                            alt={character.name}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <h3 className="font-bold text-xs mb-1 line-clamp-1">{character.name}</h3>
-                        <p className="text-[10px] text-gray-500">{series.name}</p>
+                        <div className="p-3">
+                          <h3 className="font-bold text-xs text-white/80 truncate">{character.name}</h3>
+                          <p className="text-[10px] text-white/35 truncate">{series.name}</p>
+                        </div>
                       </div>
                     );
                   })}
@@ -294,6 +308,12 @@ export default function Unboxing() {
                             </button>
                           )}
                         </div>
+                        <button
+                          onClick={() => { handleClose(); navigate(-1); }}
+                          className="w-full mt-2 py-2.5 text-white/40 text-xs font-semibold rounded-full hover:text-white/70 hover:bg-white/5 transition-colors"
+                        >
+                          ← Return
+                        </button>
                       </motion.div>
                     </div>
                   </div>

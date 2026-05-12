@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DynaPuff:wght@600;700&family=Inter:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DynaPuff:wght@600;700&family=Inter:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -6,6 +6,7 @@
   --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
   --font-logo: "DynaPuff", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-jawi: "Amiri", "Traditional Arabic", serif;
 
   --animate-marquee: marquee 22s linear infinite;
 
@@ -66,6 +67,17 @@ p {
     radial-gradient(ellipse 55% 48% at 0% 38%, rgba(133, 224, 224, 0.085), transparent),
     radial-gradient(ellipse 48% 52% at 100% 62%, rgba(168, 162, 155, 0.07), transparent),
     linear-gradient(170deg, #fbfaf8 0%, #f2edea 38%, #eae4dc 100%);
+}
+
+.page-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.058;
+  background-image: url('/batik-tile.svg');
+  background-size: 90px 90px;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
 }
 
 .page-atmosphere::after {

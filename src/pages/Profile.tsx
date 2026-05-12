@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -21,14 +21,15 @@ import { signOut, updateProfile as fbUpdateProfile } from 'firebase/auth';
 import { useStore } from '../store/useStore';
 import { auth } from '../firebaseApp';
 import { useProducts } from '../hooks/useProducts';
+import { deleteGlobalOrder } from '../lib/adminService';
 import type { SavedAddress } from '../store/useStore';
 
 type TabType = 'orders' | 'profile' | 'address' | 'rewards';
-type OrderTabType = 'to-unbox' | 'unboxed';
+type OrderTabType = 'to-unbox' | 'unboxed' | 'accessories';
 
 export default function Profile() {
   const products = useProducts();
-  const { user, logout, updateProfile, orders, collection, savedAddresses, addSavedAddress, updateSavedAddress, deleteSavedAddress, setDefaultAddress, cancelOrder, showToast } = useStore();
+  const { user, logout, updateProfile, orders, accessoryOrders, collection, savedAddresses, addSavedAddress, updateSavedAddress, deleteSavedAddress, setDefaultAddress, cancelOrder, showToast } = useStore();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('orders');
   const [activeOrderTab, setActiveOrderTab] = useState<OrderTabType>('to-unbox');
@@ -134,6 +135,7 @@ export default function Profile() {
   const orderTabs: { id: OrderTabType; label: string; count: number }[] = [
     { id: 'to-unbox', label: 'To Unbox', count: toUnboxOrders.length },
     { id: 'unboxed', label: 'Unboxed', count: unboxedOrders.length },
+    { id: 'accessories', label: 'Accessories', count: accessoryOrders.length },
   ];
 
   return (
@@ -179,12 +181,12 @@ export default function Profile() {
               <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Lucky Points</p>
             </div>
             <div>
-              <p className="text-2xl font-display font-bold text-black mb-1">0</p>
-              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Hint Cards</p>
+              <p className="text-2xl font-display font-bold text-black mb-1">{stars}</p>
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Stars</p>
             </div>
             <div>
-              <p className="text-2xl font-display font-bold text-black mb-1">0</p>
-              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Early Pass</p>
+              <p className="text-2xl font-display font-bold text-black mb-1">{collection.length}</p>
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Collected</p>
             </div>
           </div>
 
@@ -240,7 +242,51 @@ export default function Profile() {
                 ))}
               </div>
 
-              {displayedOrders.length === 0 ? (
+              {activeOrderTab === 'accessories' ? (
+                accessoryOrders.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center">
+                    <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+                      <Package className="w-8 h-8 text-gray-400" />
+                    </div>
+                    <p className="text-gray-500 font-medium">No accessory orders yet.</p>
+                    <Link to="/category" className="mt-4 text-sm font-bold text-black underline underline-offset-4">Browse Accessories</Link>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {accessoryOrders.map((order) => {
+                      const shippingBadge = order.shippingStatus === 'delivered'
+                        ? { label: 'Delivered', cls: 'bg-green-100 text-green-700' }
+                        : order.shippingStatus === 'shipped'
+                          ? { label: 'Shipped', cls: 'bg-blue-100 text-blue-700' }
+                          : { label: 'Processing', cls: 'bg-yellow-100 text-yellow-700' };
+                      return (
+                        <div key={order.id} className="border border-gray-100 rounded-xl overflow-hidden">
+                          <div className="flex items-center gap-4 p-4">
+                            <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center p-2 shrink-0">
+                              {order.productImage
+                                ? <img src={order.productImage} alt={order.productTitle} className="w-full h-full object-contain" />
+                                : <Package className="w-6 h-6 text-gray-400" />
+                              }
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-sm text-black truncate">{order.productTitle}</p>
+                              {order.variantLabel && <p className="text-xs text-gray-500">{order.variantLabel}</p>}
+                              <p className="text-xs text-gray-400 mt-0.5">Order #{order.id.toUpperCase()}</p>
+                              <p className="text-xs text-gray-400">{new Date(order.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="text-xs text-gray-500">Qty: {order.quantity} · RM{(order.price * order.quantity).toFixed(2)}</span>
+                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${shippingBadge.cls}`}>
+                                  {shippingBadge.label}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              ) : displayedOrders.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-center">
                   <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
                     <Package className="w-8 h-8 text-gray-400" />
@@ -316,7 +362,12 @@ export default function Profile() {
                             <p className="text-xs text-red-700 font-medium">Cancel this order?</p>
                             <div className="flex gap-2">
                               <button
-                                onClick={() => { cancelOrder(order.id); showToast('Order cancelled.', 'info'); setCancelConfirmId(null); }}
+                                onClick={async () => {
+                                  cancelOrder(order.id);
+                                  deleteGlobalOrder(order.id);
+                                  showToast('Order cancelled.', 'info');
+                                  setCancelConfirmId(null);
+                                }}
                                 className="px-3 py-1.5 bg-red-500 text-white text-xs font-bold rounded-full hover:bg-red-600 transition-colors"
                               >
                                 Yes, cancel
@@ -553,7 +604,7 @@ export default function Profile() {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 mt-4">Lucky Points and Stars are calculated from your activity. Vouchers, Hint Cards, and Early Pass are coming soon.</p>
+                <p className="text-xs text-gray-400 mt-4">Lucky Points and Stars are calculated from your activity. Referral vouchers are coming soon.</p>
               </div>
             </motion.div>
           )}

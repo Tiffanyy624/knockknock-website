@@ -43,6 +43,7 @@ function ProductOverrideSync() {
 function FirebaseAuthSync() {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveErrorShownRef = useRef(false);
+  const didAutoRedirect = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -70,9 +71,12 @@ function FirebaseAuthSync() {
         useStore.getState().setAdmin(adminStatus);
         useStore.getState().setAuthReady();
 
-        // Auto-redirect admin to dashboard after login
-        if (adminStatus) {
-          navigate('/admin');
+        // Auto-redirect admin to dashboard on first login only (not on every page refresh)
+        if (adminStatus && !didAutoRedirect.current) {
+          didAutoRedirect.current = true;
+          if (!window.location.pathname.startsWith('/admin')) {
+            navigate('/admin');
+          }
         }
 
         // Load cloud data and merge into local store
@@ -81,6 +85,7 @@ function FirebaseAuthSync() {
           const store = useStore.getState();
           useStore.setState({
             orders: cloudData.orders?.length ? cloudData.orders : store.orders,
+            accessoryOrders: cloudData.accessoryOrders?.length ? cloudData.accessoryOrders : store.accessoryOrders,
             collection: cloudData.collection?.length ? cloudData.collection : store.collection,
             wishlist: cloudData.wishlist?.length ? cloudData.wishlist : store.wishlist,
             characterWishlist: cloudData.characterWishlist?.length ? cloudData.characterWishlist : store.characterWishlist,
@@ -123,6 +128,7 @@ function FirebaseAuthSync() {
             country: s.user.country,
           },
           orders: s.orders,
+          accessoryOrders: s.accessoryOrders,
           collection: s.collection,
           wishlist: s.wishlist,
           characterWishlist: s.characterWishlist,

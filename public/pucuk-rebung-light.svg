@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 36" width="240" height="36">
+  <g fill="none" stroke="#6b4226" stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- Baseline -->
+    <line x1="0" y1="34" x2="240" y2="34" stroke-width="0.9" opacity="0.6"/>
+
+    <!-- 10 triangles (outer + inner each) -->
+    <polygon points="0,34 12,8 24,34"   stroke-width="1.1"/>
+    <polygon points="4,34 12,13 20,34"  stroke-width="0.6" opacity="0.5"/>
+    <polygon points="24,34 36,8 48,34"  stroke-width="1.1"/>
+    <polygon points="28,34 36,13 44,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="48,34 60,8 72,34"  stroke-width="1.1"/>
+    <polygon points="52,34 60,13 68,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="72,34 84,8 96,34"  stroke-width="1.1"/>
+    <polygon points="76,34 84,13 92,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="96,34 108,8 120,34"   stroke-width="1.1"/>
+    <polygon points="100,34 108,13 116,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="120,34 132,8 144,34"  stroke-width="1.1"/>
+    <polygon points="124,34 132,13 140,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="144,34 156,8 168,34"  stroke-width="1.1"/>
+    <polygon points="148,34 156,13 164,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="168,34 180,8 192,34"  stroke-width="1.1"/>
+    <polygon points="172,34 180,13 188,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="192,34 204,8 216,34"  stroke-width="1.1"/>
+    <polygon points="196,34 204,13 212,34" stroke-width="0.6" opacity="0.5"/>
+    <polygon points="216,34 228,8 240,34"  stroke-width="1.1"/>
+    <polygon points="220,34 228,13 236,34" stroke-width="0.6" opacity="0.5"/>
+
+  </g>
+</svg>

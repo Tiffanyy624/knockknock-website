@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { ChevronDown, ChevronUp, Pencil, Check, X } from 'lucide-react';
 import { productsData } from '../../data/products';
 import { useStore } from '../../store/useStore';
@@ -84,8 +84,8 @@ export default function AdminProducts() {
                   onClick={() => setExpandedSeries(isOpen ? null : series.id)}
                   className="flex-1 flex items-center gap-4 p-6 text-left hover:bg-gray-50 transition-colors"
                 >
-                  <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center shrink-0 p-2">
-                    <img src={series.image} alt={series.name} className="w-full h-full object-contain" />
+                  <div className="w-16 h-16 rounded-xl shrink-0 overflow-hidden">
+                    <img src={series.image} alt={series.name} className="w-full h-full object-cover" />
                   </div>
 
                   <div className="flex-1 min-w-0">
@@ -191,12 +191,11 @@ export default function AdminProducts() {
                       <div key={char.id} className="flex flex-col items-center text-center group">
                         <div
                           className="w-full aspect-square rounded-xl overflow-hidden mb-2 border-2 border-transparent group-hover:border-[#85e0e0] transition-colors"
-                          style={{ backgroundColor: `${char.color}15` }}
                         >
                           <img
                             src={char.image}
                             alt={char.name}
-                            className="w-full h-full object-contain p-2"
+                            className="w-full h-full object-cover"
                           />
                         </div>
                         <p className="text-xs font-bold text-gray-800 leading-tight">{char.name}</p>

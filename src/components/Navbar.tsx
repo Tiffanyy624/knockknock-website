@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ShoppingBag, Heart, User, Menu, X, ShieldCheck } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -59,12 +59,9 @@ export default function Navbar() {
         <div className="layout-prose flex h-[4.25rem] max-w-full items-center justify-between px-5 md:h-[4.5rem] md:px-6">
 
           {/* Logo */}
-          <Link to="/" className="flex flex-col items-start leading-none gap-0.5">
+          <Link to="/" className="flex items-start leading-none">
             <span className="font-logo text-[1.6rem] font-bold tracking-wide" style={{ color: '#85e0e0' }}>
               KNOCKKNOCK
-            </span>
-            <span className="hidden text-[7.5px] font-bold uppercase tracking-[0.42em] text-stone-400 sm:block">
-              Kuala Lumpur · Malaysia
             </span>
           </Link>
 
@@ -119,10 +116,34 @@ export default function Navbar() {
               )}
             </Link>
 
+            {user ? (
+              <button
+                type="button"
+                onClick={handleUserClick}
+                className="hidden md:flex items-center gap-2 rounded-full border border-stone-200 bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-stone-700 transition-all hover:border-[#85e0e0]/60 hover:bg-[#85e0e0]/8 hover:text-stone-900"
+                aria-label="Account"
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#85e0e0]/25 text-[10px] font-bold text-[#2d7a7a]">
+                  {user.name?.[0]?.toUpperCase() || 'U'}
+                </span>
+                Hi, {user.name?.split(' ')[0] || 'there'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleUserClick}
+                className="hidden md:flex items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 text-[12px] font-semibold text-stone-500 transition-all hover:border-stone-400 hover:text-stone-900"
+                aria-label="Sign in"
+              >
+                <User className="w-3.5 h-3.5" />
+                Sign in
+              </button>
+            )}
+            {/* Mobile: keep plain icon */}
             <button
               type="button"
               onClick={handleUserClick}
-              className="relative p-1.5 text-stone-500 transition-colors hover:text-stone-950"
+              className="relative p-1.5 text-stone-500 transition-colors hover:text-stone-950 md:hidden"
               aria-label={user ? 'Account' : 'Sign in'}
             >
               <User className="w-[18px] h-[18px]" />
@@ -184,12 +205,9 @@ export default function Navbar() {
 
               {/* Drawer header */}
               <div className="relative z-10 flex items-center justify-between border-b border-white/[0.07] px-6 py-5">
-                <div className="flex flex-col leading-none gap-0.5">
+                <div className="flex flex-col leading-none">
                   <span className="font-logo text-xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
                     KNOCKKNOCK
-                  </span>
-                  <span className="text-[7px] font-bold uppercase tracking-[0.4em] text-white/25">
-                    Kuala Lumpur · Malaysia
                   </span>
                 </div>
                 <button
@@ -204,10 +222,20 @@ export default function Navbar() {
               <div className="relative z-10 flex-1 overflow-y-auto px-4 py-6">
 
                 {/* User greeting */}
-                {user && (
+                {user ? (
+                  <div className="mb-6 rounded-xl border border-white/[0.07] bg-white/[0.04] px-4 py-3 flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#85e0e0]/20 text-sm font-bold text-[#85e0e0]">
+                      {user.name?.[0]?.toUpperCase() || 'U'}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-white/30">Hello,</p>
+                      <p className="mt-0.5 text-sm font-bold text-white truncate">{user.name?.split(' ')[0] || 'there'} 👋</p>
+                    </div>
+                  </div>
+                ) : (
                   <div className="mb-6 rounded-xl border border-white/[0.07] bg-white/[0.04] px-4 py-3">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-white/30">Signed in as</p>
-                    <p className="mt-1 text-sm font-bold text-white truncate">{user.name}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-white/30">Welcome</p>
+                    <p className="mt-1 text-sm font-semibold text-white/60">Sign in to your collection</p>
                   </div>
                 )}
 
@@ -262,7 +290,7 @@ export default function Navbar() {
                   ) : (
                     <button
                       onClick={() => { setIsMobileMenuOpen(false); setIsAuthModalOpen(true); }}
-                      className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[14px] font-semibold text-white/60 hover:bg-white/[0.06] hover:text-white transition-colors"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#85e0e0]/12 border border-[#85e0e0]/20 px-4 py-3 text-[13px] font-bold text-[#85e0e0] hover:bg-[#85e0e0]/20 transition-colors"
                     >
                       <User className="h-4 w-4" />
                       Sign In / Sign Up

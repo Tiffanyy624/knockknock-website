@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 
 type ZoomableProductImageProps = {
