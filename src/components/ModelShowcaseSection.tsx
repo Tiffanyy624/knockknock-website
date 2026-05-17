@@ -430,7 +430,9 @@ export default function ModelShowcaseSection() {
               onReady={() => setModelReady(true)}
             />
             <ContactShadows position={[0, -1.6, 0]} opacity={0.4} scale={8} blur={5} far={5} />
-            <Environment preset="studio" />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Environment files="/hdri/studio_small_03_1k.hdr" />
           </Suspense>
         </Canvas>
       </div>
