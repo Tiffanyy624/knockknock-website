@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { useStore } from '../store/useStore';
@@ -15,6 +15,9 @@ export default function Unboxing() {
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [unboxingState, setUnboxingState] = useState<'idle' | 'shaking' | 'opening' | 'revealed'>('idle');
   const [revealedCharacter, setRevealedCharacter] = useState<any>(null);
+  const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer3Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Filter orders that are ready to unbox
   const toUnbox = orders.filter(order => order.status === 'to-unbox');
@@ -27,7 +30,6 @@ export default function Unboxing() {
     const series = products.find(p => p.id === seriesId);
     if (!series) return;
 
-    // Whole-box orders have a pre-assigned character to guarantee no duplicates within the box
     const order = orders.find(o => o.id === orderId);
     let selectedChar = order?.preassignedCharacterId
       ? series.characters.find(c => c.id === order.preassignedCharacterId)
@@ -37,35 +39,39 @@ export default function Unboxing() {
     if (!selectedChar) {
       const rand = Math.random();
       const secrets = series.characters.filter(c => c.rarity === 'Secret');
-      const rares = series.characters.filter(c => c.rarity === 'Rare');
+      const rares   = series.characters.filter(c => c.rarity === 'Rare');
       const commons = series.characters.filter(c => c.rarity === 'Common');
       if (rand > 0.95 && secrets.length > 0) {
         selectedChar = secrets[Math.floor(Math.random() * secrets.length)];
       } else if (rand > 0.7 && rares.length > 0) {
         selectedChar = rares[Math.floor(Math.random() * rares.length)];
-      } else {
+      } else if (commons.length > 0) {
         selectedChar = commons[Math.floor(Math.random() * commons.length)];
+      } else {
+        selectedChar = series.characters[Math.floor(Math.random() * series.characters.length)];
       }
     }
 
-    setRevealedCharacter(selectedChar);
+    if (!selectedChar) return;
 
-    // Animation sequence
-    setTimeout(() => {
+    setRevealedCharacter(selectedChar);
+    const char = selectedChar;
+
+    timer1Ref.current = setTimeout(() => {
       setUnboxingState('opening');
-      setTimeout(() => {
+      timer2Ref.current = setTimeout(() => {
         setUnboxingState('revealed');
-        unboxItem(orderId, selectedChar.id);
-        syncUnboxToGlobal(orderId, selectedChar.id);
-        showToast(`You got ${selectedChar.name}! (${selectedChar.rarity})`, selectedChar.rarity === 'Secret' ? 'success' : 'info');
-        setTimeout(() => {
+        unboxItem(orderId, char.id);
+        syncUnboxToGlobal(orderId, char.id);
+        showToast(`You got ${char.name}! (${char.rarity})`, char.rarity === 'Secret' ? 'success' : 'info');
+        timer3Ref.current = setTimeout(() => {
           confetti({
-            particleCount: selectedChar.rarity === 'Secret' ? 200 : selectedChar.rarity === 'Rare' ? 100 : 50,
-            spread: selectedChar.rarity === 'Secret' ? 120 : selectedChar.rarity === 'Rare' ? 80 : 55,
+            particleCount: char.rarity === 'Secret' ? 200 : char.rarity === 'Rare' ? 100 : 50,
+            spread: char.rarity === 'Secret' ? 120 : char.rarity === 'Rare' ? 80 : 55,
             origin: { y: 0.5 },
-            colors: selectedChar.rarity === 'Secret'
+            colors: char.rarity === 'Secret'
               ? ['#a855f7', '#ec4899', '#fbbf24', '#ffffff']
-              : selectedChar.rarity === 'Rare'
+              : char.rarity === 'Rare'
               ? ['#85e0e0', '#fbbf24', '#ffffff']
               : ['#85e0e0', '#a8d8a8', '#d4e8d4', '#ffffff'],
           });
@@ -75,6 +81,9 @@ export default function Unboxing() {
   };
 
   const handleClose = () => {
+    if (timer1Ref.current) clearTimeout(timer1Ref.current);
+    if (timer2Ref.current) clearTimeout(timer2Ref.current);
+    if (timer3Ref.current) clearTimeout(timer3Ref.current);
     setUnboxingState('idle');
     setActiveOrderId(null);
     setRevealedCharacter(null);

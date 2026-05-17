@@ -18,7 +18,7 @@ interface ShowcaseItem {
 }
 
 const SHOWCASE_ITEMS: ShowcaseItem[] = [
-  { modelUrl: '/models/luna.glb',           seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'PEONY',    subtitle: 'Keeper of Whispers',   glowColor: 'rgba(174,198,207,0.22)' },
+  { modelUrl: '/models/luna.glb',           seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'PEONY',    subtitle: 'Keeper of Whispers',   glowColor: 'rgba(255,210,60,0.25)' },
   { modelUrl: '/models/keris.glb',          seriesId: 's2-rainforest',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'KERIS',    subtitle: 'Silent Guardian',      glowColor: 'rgba(178,216,178,0.18)' },
   { modelUrl: '/models/dalang.glb',         seriesId: 's2-rainforest',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'DALANG',   subtitle: 'Weaver of Fate',       glowColor: 'rgba(201,162,87,0.18)'  },
   { modelUrl: '/models/aurora.glb',         seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'INDIGO',   subtitle: 'Weaver of Stars',      glowColor: 'rgba(155,142,196,0.22)' },
@@ -410,8 +410,8 @@ export default function ModelShowcaseSection() {
           style={{ background: 'transparent', display: 'block', width: '100%', height: '100%' }}
           shadows
         >
-          <ambientLight intensity={0.55} />
-          <spotLight position={[3, 9, 5]}  angle={0.22} penumbra={0.85} intensity={3.8} castShadow shadow-mapSize={[1024, 1024]} />
+          <ambientLight intensity={0.55} color="#fff4e8" />
+          <spotLight position={[3, 9, 5]}  angle={0.22} penumbra={0.85} intensity={3.8} color="#ffd6a0" castShadow shadow-mapSize={[1024, 1024]} />
           <spotLight position={[-5, 4, 2]} angle={0.35} penumbra={1}    intensity={2.2} color="#85e0e0" />
           <pointLight position={[0, 1, -4]} intensity={1.2} color="#c9a257" />
           <Suspense fallback={null}>

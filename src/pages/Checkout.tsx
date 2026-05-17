@@ -165,7 +165,7 @@ export default function Checkout() {
     }, 2000);
   };
 
-  if (cartItems.length === 0 && accessoryCart.length === 0) {
+  if (cartItems.length === 0 && resolvedAccessoryItems.length === 0) {
     return (
       <div className="min-h-screen pt-32 pb-24 px-6 flex flex-col items-center justify-center text-center">
         <h2 className="text-3xl font-display font-bold text-gray-900 mb-4">No items to checkout</h2>

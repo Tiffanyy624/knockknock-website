@@ -129,14 +129,10 @@ export async function syncUnboxToGlobal(
 }
 
 export async function getAllOrders(): Promise<GlobalOrder[]> {
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'orders'), orderBy('date', 'desc'))
-    );
-    return snap.docs.map((d) => d.data() as GlobalOrder);
-  } catch {
-    return [];
-  }
+  const snap = await getDocs(
+    query(collection(db, 'orders'), orderBy('date', 'desc'))
+  );
+  return snap.docs.map((d) => d.data() as GlobalOrder);
 }
 
 export async function deleteGlobalOrder(orderId: string): Promise<boolean> {
@@ -190,14 +186,10 @@ export async function saveGlobalAccessoryOrders(
 }
 
 export async function getAllAccessoryOrders(): Promise<GlobalAccessoryOrder[]> {
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'accessoryOrders'), orderBy('date', 'desc'))
-    );
-    return snap.docs.map((d) => d.data() as GlobalAccessoryOrder);
-  } catch {
-    return [];
-  }
+  const snap = await getDocs(
+    query(collection(db, 'accessoryOrders'), orderBy('date', 'desc'))
+  );
+  return snap.docs.map((d) => d.data() as GlobalAccessoryOrder);
 }
 
 export async function updateAccessoryOrderShippingStatus(
