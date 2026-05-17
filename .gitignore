@@ -6,3 +6,29 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# 3D model files (large binaries — host on Firebase Storage or CDN instead)
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.stl
+*.blend
+*.usdz
+
+# Firebase cache
+.firebase/
+
+# Large media / gallery assets
+gallery series1/
+"gallery series1/"
+
+# Office documents
+*.docx
+*.xlsx
+*.pptx
+*.pdf
+
+# Claude Code tooling (local only)
+memory/
+.claude/
