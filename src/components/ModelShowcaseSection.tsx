@@ -36,12 +36,18 @@ function RotatingModel({
   url,
   rotDeltaRef,
   rotVelRef,
+  onReady,
 }: {
   url: string;
   rotDeltaRef: React.RefObject<number>;
   rotVelRef: React.RefObject<number>;
+  onReady?: () => void;
 }) {
   const groupRef = useRef<Group>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onReady?.();
+  }, []);
   useFrame((_, dt) => {
     if (!groupRef.current) return;
     const vel = rotVelRef as MutableRefObject<number>;
@@ -294,6 +300,7 @@ export default function ModelShowcaseSection() {
   const [idx,           setIdx]           = useState(0);
   const [transitioning, setTransitioning] = useState(false);
   const [rotActive,     setRotActive]     = useState(false);
+  const [modelReady,    setModelReady]    = useState(false);
   const navigate  = useNavigate();
   const idxRef    = useRef(idx);
   idxRef.current  = idx;
@@ -420,12 +427,23 @@ export default function ModelShowcaseSection() {
               url={item.modelUrl}
               rotDeltaRef={rotDeltaRef}
               rotVelRef={rotVelRef}
+              onReady={() => setModelReady(true)}
             />
             <ContactShadows position={[0, -1.6, 0]} opacity={0.4} scale={8} blur={5} far={5} />
             <Environment preset="studio" />
           </Suspense>
         </Canvas>
       </div>
+
+      {/* 3D model loading indicator — fades out once model mounts */}
+      {!modelReady && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 21 }}>
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-12 h-12 rounded-full border-2 border-[#85e0e0]/15 border-t-[#85e0e0]/55 animate-spin" />
+            <p className="text-[8px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/30">Loading</p>
+          </div>
+        </div>
+      )}
 
       {/* ── Full-area rotation drag layer — z-22 ── */}
       {/* Covers the model area; stops before the bottom panel so ArcNavigator stays usable */}

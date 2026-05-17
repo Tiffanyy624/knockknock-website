@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { productsData } from '../data/products';
 import AwanLaratDivider from '../components/AwanLaratDivider';
 import ModelShowcaseSection from '../components/ModelShowcaseSection';
+import FadeImg from '../components/FadeImg';
 
 function BungaRaya() {
   return (
@@ -332,7 +333,7 @@ export default function Home() {
               <ScrollReveal key={product.id} delay={i * 0.09}>
                 <Link to={`/product/${product.id}#product-3d-viewer`} className="group block">
                   <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-sm transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-xl">
-                    <img
+                    <FadeImg
                       src={product.image}
                       alt={product.name}
                       className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"

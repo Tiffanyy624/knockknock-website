@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useProducts } from '../hooks/useProducts';
 import { useStore } from '../store/useStore';
 import { PackageOpen } from 'lucide-react';
+import FadeImg from '../components/FadeImg';
 
 export default function Collection() {
   const products = useProducts();
@@ -126,7 +127,7 @@ export default function Collection() {
                         className="group block overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
                       >
                         <div className="relative aspect-square overflow-hidden bg-stone-50">
-                          <img
+                          <FadeImg
                             src={char.image}
                             alt={char.name}
                             loading="lazy"

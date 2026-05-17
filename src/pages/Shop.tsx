@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useProducts } from '../hooks/useProducts';
 import { Search, ArrowRight, Boxes } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import FadeImg from '../components/FadeImg';
 
 export default function Shop() {
   const products = useProducts();
@@ -108,7 +109,7 @@ export default function Shop() {
                       ) : null}
                     </div>
                     <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-white p-3 ring-1 ring-stone-100">
-                      <img
+                      <FadeImg
                         src={series.image}
                         alt={series.name}
                         loading="lazy"

@@ -6,6 +6,7 @@ import { syncUnboxToGlobal } from '../lib/adminService';
 import { useProducts } from '../hooks/useProducts';
 import { motion, AnimatePresence } from 'motion/react';
 import { PackageOpen, Sparkles, X } from 'lucide-react';
+import FadeImg from '../components/FadeImg';
 
 export default function Unboxing() {
   const products = useProducts();
@@ -130,9 +131,10 @@ export default function Unboxing() {
                         onClick={() => handleStartUnbox(order.id, order.seriesId)}
                       >
                         <div className="aspect-square w-full overflow-hidden bg-white/[0.04]">
-                          <img
+                          <FadeImg
                             src={series.image}
                             alt={series.name}
+                            variant="dark"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         </div>
@@ -164,9 +166,10 @@ export default function Unboxing() {
                     return (
                       <div key={order.id} className="bg-white/[0.06] border border-white/8 rounded-xl overflow-hidden">
                         <div className="aspect-square w-full overflow-hidden bg-white/[0.04]">
-                          <img
+                          <FadeImg
                             src={character.image}
                             alt={character.name}
+                            variant="dark"
                             className="w-full h-full object-cover"
                           />
                         </div>
