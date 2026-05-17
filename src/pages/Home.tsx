@@ -48,7 +48,7 @@ function ScrollReveal({
 const BANNER_SLIDES = [
   {
     id: 1,
-    image: '/banner-hero.png',
+    image: '/banner-hero.webp',
     title: 'EMBROIDERED DREAM',
     subtitle: 'SERIES VOL. 1',
     color: '#85e0e0',
@@ -56,7 +56,7 @@ const BANNER_SLIDES = [
   },
   {
     id: 2,
-    image: '/banner-hero2.png',
+    image: '/banner-hero2.webp',
     title: 'EMBROIDERED DREAM',
     subtitle: 'SERIES VOL. 1',
     color: '#85e0e0',
@@ -64,7 +64,7 @@ const BANNER_SLIDES = [
   },
   {
     id: 3,
-    image: '/banner-home-3.png',
+    image: '/banner-home-3.webp',
     title: 'SOUL OF NUSANTARA',
     subtitle: 'SERIES VOL. 2',
     color: '#85e0e0',
@@ -216,7 +216,7 @@ export default function Home() {
         <img src="/bunga-raya-light.svg" alt="" aria-hidden
           className="pointer-events-none select-none absolute -top-8 right-4 md:right-20 w-[240px] h-[240px] opacity-[0.07] rotate-6 z-0"
         />
-        <img src="/hibiscus-bunga-raya.png" alt="" aria-hidden
+        <img src="/hibiscus-bunga-raya.webp" alt="" aria-hidden
           className="pointer-events-none select-none absolute -bottom-10 -left-16 w-[420px] h-[420px] opacity-[0.18] mix-blend-multiply -rotate-12 z-0"
         />
         <div className="layout-prose relative z-10">
@@ -242,13 +242,13 @@ export default function Home() {
           <div className="space-y-3">
             {([
               {
-                src: '/coming-soon-ip-1.png',
+                src: '/coming-soon-ip-1.webp',
                 series: 'Series 03',
                 season: 'Q3 2025',
                 desc: 'Rooted in the mythology of Peninsular Malaysia — six characters, three rarities.',
               },
               {
-                src: '/coming-soon-ip-2.png',
+                src: '/coming-soon-ip-2.webp',
                 series: 'Series 04',
                 season: 'Q4 2025',
                 desc: 'A new chapter from the Nusantara universe, drawing from living traditions of the archipelago.',
@@ -366,7 +366,7 @@ export default function Home() {
       >
         <div className="pointer-events-none absolute inset-0 bg-[#0c0c0a]/88" aria-hidden />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c0c0a]/70 via-transparent to-[#0c0c0a]/70" aria-hidden />
-        <img src="/hibiscus-bunga-raya.png" alt="" aria-hidden
+        <img src="/hibiscus-bunga-raya.webp" alt="" aria-hidden
           className="pointer-events-none select-none absolute -bottom-16 -right-20 w-[520px] h-[520px] opacity-60 mix-blend-screen z-0 md:-right-8 md:w-[600px] md:h-[600px]"
         />
         <img src="/bunga-raya-dark.svg" alt="" aria-hidden

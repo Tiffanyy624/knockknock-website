@@ -101,14 +101,14 @@ export default function ProductDetail() {
 
   const galleryItems = useMemo(() => {
     const strip = product.galleryStrip ?? [
-      { image: '/gallery-poster.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster2.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster3.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster4.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster5.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster6.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster7.png', text: 'KNOCK KNOCK' },
-      { image: '/gallery-poster8.png', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster2.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster3.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster4.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster5.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster6.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster7.webp', text: 'KNOCK KNOCK' },
+      { image: '/gallery-poster8.webp', text: 'KNOCK KNOCK' },
     ];
     const appendChars = product.galleryAppendCharacters !== false;
     const characterSlides = appendChars
