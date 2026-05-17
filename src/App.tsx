@@ -1,6 +1,6 @@
 import { useEffect, useRef, lazy, Suspense } from 'react';
 import { AccessoriesProvider } from './context/AccessoriesContext';
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -32,6 +32,14 @@ import { storeUserFromFirebase } from './lib/sessionFromFirebase';
 import { loadUserData, saveUserData } from './lib/firestoreService';
 import { checkIsAdmin } from './lib/adminService';
 import { getSeriesOverrides } from './lib/productsService';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 function ProductOverrideSync() {
   useEffect(() => {
@@ -167,6 +175,7 @@ export default function App() {
   return (
     <AccessoriesProvider>
     <Router>
+      <ScrollToTop />
       <FirebaseAuthSync />
       <ProductOverrideSync />
       <Routes>

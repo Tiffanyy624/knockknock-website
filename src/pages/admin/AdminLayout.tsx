@@ -41,6 +41,12 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex bg-[#f5f5f5]">
+      {/* Mobile warning */}
+      <div className="fixed inset-x-0 top-0 z-[100] flex items-center justify-center gap-2 bg-amber-500 px-4 py-2.5 text-[12px] font-semibold text-white md:hidden">
+        <ShieldCheck className="h-4 w-4 shrink-0" />
+        Admin panel is optimised for desktop.
+      </div>
+
       {/* Sidebar */}
       <aside className="w-64 min-h-screen bg-[#0c0c0a] text-white flex flex-col fixed top-0 left-0 z-50">
         <div className="p-6 border-b border-white/10">

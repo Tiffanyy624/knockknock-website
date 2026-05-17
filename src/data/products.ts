@@ -6,7 +6,7 @@ export const productsData: Series[] = [
     name: 'EMBROIDERED DREAM SERIES',
     description:
       'A magical collection inspired by the night sky and Malaysian folklore of wishing upon the stars. Each figure brings a unique celestial blessing.',
-    price: 15.99,
+    price: 35,
     image: '/series-poster.png',
     featured: true,
     galleryAppendCharacters: false,
@@ -89,7 +89,7 @@ She represents Intuition and Creativity. She connects the traditional Malay art 
     description: `Echoes of a forgotten land.
 Draped in heritage, bound by silence.
 They close their eyes to guard the secrets of the past.`,
-    price: 14.99,
+    price: 35,
     image: '/series-soul-nusantara-poster.png',
     galleryAppendCharacters: false,
     galleryStrip: [

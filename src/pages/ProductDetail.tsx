@@ -114,7 +114,12 @@ export default function ProductDetail() {
     const characterSlides = appendChars
       ? product.characters.map((c) => ({ image: c.image, text: c.name.replace(' MOMO', '') }))
       : [];
-    return [...strip, ...characterSlides];
+    const combined = [...strip, ...characterSlides];
+    for (let i = combined.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+    return combined;
   }, [product]);
 
   const handleDrawOne = () => {
@@ -178,7 +183,7 @@ export default function ProductDetail() {
       </div>
 
       {/* Top Section */}
-      <div className="grid lg:grid-cols-2 gap-16 mb-16">
+      <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 mb-8 lg:mb-16">
         {/* Left: 3D Model Viewer */}
         <div id="product-3d-viewer" className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fafafa] group scroll-mt-28">
           {modelUrl ? (
@@ -282,7 +287,7 @@ export default function ProductDetail() {
           <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">Gallery</h3>
           <div className="h-px flex-1 ml-4 bg-gray-100" />
         </div>
-        <div style={{ height: 400, position: 'relative' }}>
+        <div style={{ height: 'clamp(220px, 55vw, 400px)', position: 'relative' }}>
           <CircularGallery
             items={galleryItems}
             bend={1}
@@ -406,12 +411,12 @@ export default function ProductDetail() {
               Character Stories
             </h2>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 flex-nowrap max-w-full">
             {product.characters.map((char, idx) => (
               <button
                 key={char.id}
                 onClick={() => setStoryIndex(idx)}
-                className={`px-4 py-1.5 text-[13px] font-semibold transition-all ${
+                className={`px-4 py-1.5 text-[13px] font-semibold transition-all shrink-0 whitespace-nowrap ${
                   storyIndex === idx
                     ? 'text-gray-900 border-b-2'
                     : 'text-gray-400 hover:text-gray-600 border-b-2 border-transparent'
@@ -431,7 +436,7 @@ export default function ProductDetail() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.3 }}
-            className="grid md:grid-cols-[1fr_280px] gap-16 items-start"
+            className="grid md:grid-cols-[1fr_280px] gap-8 md:gap-16 items-start"
           >
             {/* Left – Story */}
             <div className="pt-2">
@@ -543,7 +548,7 @@ export default function ProductDetail() {
                 <p className="text-sm text-gray-500">No duplicates if chosen from the SAME SET</p>
               </div>
 
-              <div className="p-8 overflow-y-auto bg-[#fdfbf7]">
+              <div className="p-4 sm:p-8 overflow-y-auto bg-[#fdfbf7]">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {Array.from({ length: boxCount }).map((_, idx) => {
                     const isSelected = selectedBoxes.includes(idx);

@@ -28,7 +28,7 @@ export default function OrderConfirmation() {
   }, []);
 
   return (
-    <div className="min-h-screen pt-32 pb-24 px-6 flex flex-col items-center justify-center">
+    <div className="min-h-screen pt-24 sm:pt-32 pb-24 px-6 flex flex-col items-center justify-center">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -49,7 +49,7 @@ export default function OrderConfirmation() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="text-4xl font-display font-black text-gray-900 mb-3"
+          className="text-3xl sm:text-4xl font-display font-black text-gray-900 mb-3"
         >
           Order Confirmed!
         </motion.h1>

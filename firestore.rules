@@ -3,12 +3,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Returns true if the signed-in user is an admin.
-    // Checks the isAdmin flag on the user's own doc; uses .get() with a default
-    // so the rule never throws if the field or document is missing.
+    // Mirrors the app's checkIsAdmin() logic: checks EITHER the admins/{uid}
+    // document (primary) OR the isAdmin flag on the user's own doc (fallback).
     function isAdmin() {
-      return request.auth != null &&
+      return request.auth != null && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         get(/databases/$(database)/documents/users/$(request.auth.uid))
-          .data.get('isAdmin', false) == true;
+          .data.get('isAdmin', false) == true
+      );
     }
 
     // ── User profiles ──────────────────────────────────────────────────────────
@@ -70,6 +72,27 @@ service cloud.firestore {
     match /accessories/{accessoryId} {
       allow read:  if true;
       allow write: if isAdmin();
+    }
+
+    // ── Accessory orders ───────────────────────────────────────────────────────
+    // Mirrors the orders collection rules.
+    // create  — authenticated user may create an accessory order with their own uid.
+    // update  — the owning user or any admin may update (e.g. shipping status sync).
+    // get     — the owning user or any admin may fetch a single order.
+    // list    — only admins may run collection queries (admin dashboard).
+    // delete  — only admins may delete.
+    match /accessoryOrders/{orderId} {
+      allow create: if request.auth != null &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow update: if request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow get: if request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow list:   if request.auth != null && isAdmin();
+      allow delete: if request.auth != null && isAdmin();
     }
   }
 }

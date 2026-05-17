@@ -184,8 +184,8 @@ export default function Unboxing() {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[150] flex items-center justify-center bg-black/95 backdrop-blur-xl"
           >
-            {/* Close Button (only visible when revealed) */}
-            {unboxingState === 'revealed' && (
+            {/* Close Button (visible from shaking onward so user can always exit) */}
+            {(unboxingState === 'shaking' || unboxingState === 'opening' || unboxingState === 'revealed') && (
               <button 
                 onClick={handleClose}
                 className="absolute top-8 right-8 w-12 h-12 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors text-white z-50"
@@ -240,7 +240,7 @@ export default function Unboxing() {
               >
                 {/* Premium Card Design */}
                 <div 
-                  className="w-80 sm:w-96 aspect-[2.5/3.5] rounded-3xl p-1 relative overflow-hidden group"
+                  className="w-72 sm:w-80 md:w-96 aspect-[2.5/3.5] rounded-3xl p-1 relative overflow-hidden group"
                   style={{
                     background: `linear-gradient(135deg, ${revealedCharacter.color}40, transparent, ${revealedCharacter.color}80)`
                   }}

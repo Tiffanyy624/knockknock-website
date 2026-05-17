@@ -49,7 +49,7 @@ export default function Collection() {
                 </p>
               </div>
               <div className="h-10 w-px bg-stone-100" />
-              <div className="min-w-[120px]">
+              <div className="min-w-[100px] sm:min-w-[120px]">
                 <div className="mb-1.5 flex items-center justify-between gap-4">
                   <p className="text-[10px] font-bold uppercase tracking-[0.32em] text-stone-400">
                     Progress
@@ -158,7 +158,7 @@ export default function Collection() {
             ))}
 
             {/* Footer CTA */}
-            <div className="flex items-center justify-between rounded-2xl border border-stone-200/70 bg-white px-6 py-5 shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl border border-stone-200/70 bg-white px-6 py-5 shadow-sm">
               <p className="text-[13px] font-medium text-stone-600">
                 Discover more characters in each series.
               </p>

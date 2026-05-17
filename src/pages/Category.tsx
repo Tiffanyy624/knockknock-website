@@ -70,7 +70,7 @@ export default function Category() {
               >
                 <Link
                   to={cat.href}
-                  className={`group relative flex min-h-[400px] flex-col overflow-hidden rounded-[1.75rem] border border-white/60 bg-white/60 shadow-[0_2px_40px_-12px_rgba(15,23,42,0.1)] backdrop-blur-xl transition-all duration-500 md:min-h-[430px] ${cat.hoverGlow} hover:-translate-y-1 hover:border-[#85e0e0]/28`}
+                  className={`group relative flex min-h-[280px] sm:min-h-[340px] md:min-h-[400px] flex-col overflow-hidden rounded-[1.75rem] border border-white/60 bg-white/60 shadow-[0_2px_40px_-12px_rgba(15,23,42,0.1)] backdrop-blur-xl transition-all duration-500 lg:min-h-[430px] ${cat.hoverGlow} hover:-translate-y-1 hover:border-[#85e0e0]/28`}
                 >
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-stone-100/30 opacity-90" />
                   <div className="pointer-events-none absolute -right-8 top-10 h-36 w-36 rounded-full bg-[#85e0e0]/12 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />

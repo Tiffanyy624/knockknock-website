@@ -24,6 +24,7 @@ export interface Series {
   galleryStrip?: { image: string; text: string }[];
   /** When false, circular gallery uses only galleryStrip (no character portraits appended). Default true. */
   galleryAppendCharacters?: boolean;
+  active?: boolean;
 }
 
 export interface User {
@@ -84,7 +85,7 @@ interface StoreState {
   user: User | null;
   isAdmin: boolean;
   authReady: boolean;
-  seriesOverrides: Record<string, { price?: number; featured?: boolean }>;
+  seriesOverrides: Record<string, { price?: number; featured?: boolean; active?: boolean }>;
   cart: { seriesId: string; quantity: number; isWholeBox?: boolean }[];
   accessoryCart: AccessoryCartItem[];
   accessoryOrders: AccessoryOrderItem[];
@@ -99,7 +100,7 @@ interface StoreState {
   setAdmin: (val: boolean) => void;
   setAuthReady: () => void;
   setSeriesOverrides: (overrides: Record<string, { price?: number; featured?: boolean }>) => void;
-  setSeriesOverride: (seriesId: string, data: { price?: number; featured?: boolean }) => void;
+  setSeriesOverride: (seriesId: string, data: { price?: number; featured?: boolean; active?: boolean }) => void;
   updateProfile: (data: Partial<User>) => void;
   addToCart: (seriesId: string, quantity: number, isWholeBox?: boolean) => void;
   removeFromCart: (seriesId: string) => void;
@@ -351,7 +352,7 @@ export const useStore = create<StoreState>()(
     {
       name: 'momo-blind-box-storage',
       partialize: (state) => {
-        const { toasts: _toasts, authReady: _authReady, seriesOverrides: _seriesOverrides, ...rest } = state;
+        const { toasts: _toasts, authReady: _authReady, seriesOverrides: _seriesOverrides, isAdmin: _isAdmin, ...rest } = state;
         return rest;
       },
     }

@@ -11,6 +11,7 @@ export function useProducts(): Series[] {
         ...s,
         price: overrides[s.id]?.price ?? s.price,
         featured: overrides[s.id]?.featured ?? s.featured ?? false,
+        active: overrides[s.id]?.active ?? true,
       })),
     [overrides]
   );

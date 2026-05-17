@@ -60,7 +60,7 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link to="/" className="flex items-start leading-none">
-            <span className="font-logo text-[1.6rem] font-bold tracking-wide" style={{ color: '#85e0e0' }}>
+            <span className="font-logo text-[1.35rem] sm:text-[1.6rem] font-bold tracking-wide" style={{ color: '#85e0e0' }}>
               KNOCKKNOCK
             </span>
           </Link>
@@ -105,7 +105,7 @@ export default function Navbar() {
 
             <Link
               to="/wishlist"
-              className="relative p-1.5 text-stone-500 transition-colors hover:text-stone-950"
+              className="relative p-2.5 text-stone-500 transition-colors hover:text-stone-950"
               aria-label="Wishlist"
             >
               <Heart className="w-[18px] h-[18px]" />
@@ -143,7 +143,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={handleUserClick}
-              className="relative p-1.5 text-stone-500 transition-colors hover:text-stone-950 md:hidden"
+              className="relative p-2.5 text-stone-500 transition-colors hover:text-stone-950 md:hidden"
               aria-label={user ? 'Account' : 'Sign in'}
             >
               <User className="w-[18px] h-[18px]" />
@@ -154,7 +154,7 @@ export default function Navbar() {
 
             <Link
               to="/cart"
-              className="relative p-1.5 text-stone-500 transition-colors hover:text-stone-950"
+              className="relative p-2.5 text-stone-500 transition-colors hover:text-stone-950"
               aria-label="Cart"
             >
               <ShoppingBag className="w-[18px] h-[18px]" />
@@ -198,7 +198,7 @@ export default function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed top-0 right-0 bottom-0 z-40 flex w-72 flex-col bg-[#0c0c0a] text-white shadow-2xl md:hidden"
+              className="fixed top-0 right-0 bottom-0 z-40 flex w-72 max-w-[85vw] flex-col bg-[#0c0c0a] text-white shadow-2xl md:hidden"
               style={DIAMOND_BG}
             >
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-[#0c0c0a]/70" aria-hidden />

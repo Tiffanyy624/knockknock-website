@@ -15,6 +15,7 @@ import { auth } from '../firebaseApp';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultTab?: 'login' | 'signup';
 }
 
 const COUNTRIES = [
@@ -35,8 +36,8 @@ const BATIK_BG = {
 const inputCls =
   'w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 transition-all focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/10';
 
-export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('signup');
+export default function AuthModal({ isOpen, onClose, defaultTab = 'signup' }: AuthModalProps) {
+  const [activeTab, setActiveTab] = useState<'login' | 'signup'>(defaultTab);
   const [view, setView] = useState<'auth' | 'reset'>('auth');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -51,11 +52,12 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   useEffect(() => {
     if (!isOpen) return;
+    setActiveTab(defaultTab);
     setError(null);
     setLoading(false);
     setView('auth');
     setResetSent(false);
-  }, [isOpen, activeTab]);
+  }, [isOpen]);
 
   // Clear all input fields when the modal is closed
   useEffect(() => {
@@ -130,8 +132,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 16 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 flex w-full max-w-[800px] overflow-hidden rounded-3xl shadow-2xl"
-          style={{ minHeight: 560 }}
+          className="relative z-10 flex w-full max-w-[800px] overflow-hidden rounded-3xl shadow-2xl max-h-[calc(100dvh-2rem)]"
         >
 
           {/* ── Left brand panel ─────────────────────────────── */}
@@ -184,13 +185,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           </div>
 
           {/* ── Right form panel ─────────────────────────────── */}
-          <div className="relative flex flex-1 flex-col justify-center bg-white px-8 py-10 md:px-10">
+          <div className="relative flex flex-1 flex-col justify-center bg-white px-6 py-8 overflow-y-auto md:px-10 md:py-10">
 
             {/* Close */}
             <button
               type="button"
               onClick={onClose}
-              className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-800"
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-800"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -304,7 +305,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                                 key={c.code}
                                 type="button"
                                 onClick={() => { setSelectedCountry(c); setIsCountryOpen(false); }}
-                                className="flex w-full items-center px-4 py-2.5 text-sm text-stone-800 transition-colors hover:bg-stone-50"
+                                className="flex w-full items-center px-4 py-3 text-sm text-stone-800 transition-colors hover:bg-stone-50"
                               >
                                 <img src={c.flag} alt="" className="mr-3 h-4 w-5 rounded-sm object-cover" />
                                 {c.name}

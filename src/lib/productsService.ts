@@ -4,6 +4,7 @@ import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 export interface SeriesOverride {
   price?: number;
   featured?: boolean;
+  active?: boolean;
 }
 
 export async function getSeriesOverrides(): Promise<Record<string, SeriesOverride>> {

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { useProducts } from '../hooks/useProducts';
-import { saveGlobalOrders } from '../lib/adminService';
+import { saveGlobalOrders, saveGlobalAccessoryOrders } from '../lib/adminService';
 import { useAccessories } from '../context/AccessoriesContext';
 import { CreditCard, Lock, ShieldCheck, MapPin, ChevronDown, ChevronUp, Check, Info } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -120,6 +120,7 @@ export default function Checkout() {
     setTimeout(async () => {
       const priceMap = Object.fromEntries(products.map((p) => [p.id, p.price]));
       const prevIds = new Set(useStore.getState().orders.map((o) => o.id));
+      const prevAccessoryIds = new Set(useStore.getState().accessoryOrders.map((o) => o.id));
 
       // For whole-box purchases, pre-shuffle unique characters so no duplicates appear within a box
       const preassigned: Record<string, string[]> = {};
@@ -146,11 +147,16 @@ export default function Checkout() {
       placeOrder(priceMap, preassigned, accessoryOrderInput);
 
       const newOrders = useStore.getState().orders.filter((o) => !prevIds.has(o.id));
+      const newAccessoryOrders = useStore.getState().accessoryOrders.filter((o) => !prevAccessoryIds.has(o.id));
+
       if (user && newOrders.length > 0) {
         const saved = await saveGlobalOrders(newOrders, { uid: user.uid, name: user.name, email: user.email }, priceMap);
         if (!saved) {
           showToast('Order saved locally — cloud sync failed. Contact support if needed.', 'error');
         }
+      }
+      if (user && newAccessoryOrders.length > 0) {
+        saveGlobalAccessoryOrders(newAccessoryOrders, { uid: user.uid, name: user.name, email: user.email });
       }
       // accessoryOrders sync to users/{uid} automatically via the Zustand subscriber in App.tsx
 
@@ -173,28 +179,28 @@ export default function Checkout() {
   return (
     <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto">
       {/* Progress Bar */}
-      <div className="flex justify-center items-center mb-16">
+      <div className="flex justify-center items-center mb-8 sm:mb-16">
         <div className="flex items-center">
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold z-10">
               <CheckIcon />
             </div>
-            <span className="text-sm mt-2 text-gray-500">cart</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-500">cart</span>
           </div>
-          <div className="w-24 h-px bg-black -mt-6 mx-2" />
+          <div className="w-8 sm:w-24 h-px bg-black -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">2</div>
-            <span className="text-sm mt-2 text-gray-900">checkout</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-900">checkout</span>
           </div>
-          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="w-8 sm:w-24 h-px bg-gray-300 -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-white border border-gray-300 text-gray-400 flex items-center justify-center text-sm font-bold z-10">3</div>
-            <span className="text-sm mt-2 text-gray-400">confirmation</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-400">confirmation</span>
           </div>
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-16">
+      <div className="grid lg:grid-cols-2 gap-8 lg:gap-16">
         {/* Left: Delivery + Payment */}
         <div className="space-y-10">
 
@@ -257,7 +263,7 @@ export default function Checkout() {
             {/* Manual address form – shown when no saved address is selected */}
             {(!selectedAddressId) && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`space-y-4 ${savedAddresses.length > 0 ? 'mt-4' : ''}`}>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Recipient Name</label>
                     <input type="text" value={manualAddress.recipientName}
@@ -281,7 +287,7 @@ export default function Checkout() {
                     className="w-full border border-gray-200 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-black focus:ring-1 focus:ring-black transition-colors"
                     placeholder="Street, unit, building" />
                 </div>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">City</label>
                     <input type="text" value={manualAddress.city}
@@ -316,7 +322,7 @@ export default function Checkout() {
               <Info className="w-4 h-4 mt-0.5 shrink-0" />
               <span>This is a <strong>demo store</strong>. No real payment is processed. Enter any values to place a test order.</span>
             </div>
-            <div className="bg-gray-50 p-8 rounded-2xl border border-gray-100 mb-4">
+            <div className="bg-gray-50 p-4 sm:p-8 rounded-2xl border border-gray-100 mb-4">
               <div className="flex items-center gap-3 mb-6">
                 <CreditCard className="w-6 h-6 text-gray-900" />
                 <h3 className="font-bold text-gray-900">Credit Card</h3>
@@ -358,7 +364,7 @@ export default function Checkout() {
 
         {/* Right: Order Summary */}
         <div>
-          <div className="bg-[#f4f4f4] rounded-2xl p-8 sticky top-32">
+          <div className="bg-[#f4f4f4] rounded-2xl p-4 sm:p-8 sticky top-32">
             <h3 className="text-xl font-display font-bold text-gray-900 mb-6">Order Summary</h3>
             <div className="space-y-4 mb-8 max-h-64 overflow-y-auto pr-2">
               {cartItems.map((item) => (

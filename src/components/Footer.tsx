@@ -51,7 +51,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-14 py-16 md:grid-cols-[1fr_auto] md:gap-16 md:py-20">
 
           {/* Brand */}
-          <div className="max-w-[320px]">
+          <div className="max-w-full sm:max-w-[320px]">
             <Link to="/">
               <span className="font-logo text-2xl font-bold tracking-wide" style={{ color: '#85e0e0' }}>
                 KNOCKKNOCK
@@ -92,7 +92,7 @@ export default function Footer() {
           </div>
 
           {/* Nav columns */}
-          <div className="flex flex-wrap gap-x-12 gap-y-10 text-[13px]">
+          <div className="grid grid-cols-3 gap-x-4 gap-y-10 text-[13px] sm:flex sm:flex-wrap sm:gap-x-12">
             {NAV_COLS.map((col) => (
               <div key={col.heading}>
                 <h4 className="mb-4 text-[10px] font-bold uppercase tracking-[0.32em] text-stone-500">

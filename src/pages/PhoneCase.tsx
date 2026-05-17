@@ -39,7 +39,8 @@ export default function PhoneCase() {
                 )}
               </div>
               <h3 className="font-display font-bold text-gray-900 leading-snug">{product.title}</h3>
-              <p className="mt-2 text-sm font-medium text-[#5ecfcf] opacity-0 transition-opacity group-hover:opacity-100">
+              <p className="mt-1 text-sm font-semibold text-stone-700">RM{product.price.toFixed(2)}</p>
+              <p className="mt-1 text-sm font-medium text-[#5ecfcf] opacity-0 transition-opacity group-hover:opacity-100">
                 View details →
               </p>
             </Link>

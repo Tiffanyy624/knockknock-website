@@ -114,21 +114,21 @@ export default function Cart() {
     <div className="min-h-screen pt-32 pb-24 px-6 max-w-6xl mx-auto">
 
       {/* Progress Bar */}
-      <div className="flex justify-center items-center mb-16">
+      <div className="flex justify-center items-center mb-8 sm:mb-16">
         <div className="flex items-center">
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center text-sm font-bold z-10">1</div>
-            <span className="text-sm mt-2 text-gray-900">cart</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-900">cart</span>
           </div>
-          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="w-8 sm:w-24 h-px bg-gray-300 -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-white border border-black text-black flex items-center justify-center text-sm font-bold z-10">2</div>
-            <span className="text-sm mt-2 text-gray-500">checkout</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-500">checkout</span>
           </div>
-          <div className="w-24 h-px bg-gray-300 -mt-6 mx-2" />
+          <div className="w-8 sm:w-24 h-px bg-gray-300 -mt-6 mx-2" />
           <div className="flex flex-col items-center">
             <div className="w-8 h-8 rounded-full bg-white border border-gray-300 text-gray-400 flex items-center justify-center text-sm font-bold z-10">3</div>
-            <span className="text-sm mt-2 text-gray-400">confirmation</span>
+            <span className="text-xs sm:text-sm mt-2 text-gray-400">confirmation</span>
           </div>
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function Cart() {
           <div className="space-y-8">
             {cartItems.map((item) => (
               <motion.div key={item.seriesId} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-6">
+                className="flex items-start gap-4 sm:gap-6">
                 <button
                   onClick={() => toggleItemSelection(item.seriesId)}
                   className={`w-6 h-6 mt-2 rounded-full flex items-center justify-center border transition-colors shrink-0 ${selectedItems.includes(item.seriesId) ? 'bg-[#222] border-[#222]' : 'border-gray-300'}`}
@@ -157,31 +157,31 @@ export default function Cart() {
                   {selectedItems.includes(item.seriesId) && <Check className="w-4 h-4 text-white" />}
                 </button>
 
-                <div className="w-48 h-48 bg-[#f4f4f4] rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-4">
+                <div className="w-24 h-24 sm:w-40 sm:h-40 bg-[#f4f4f4] rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-2 sm:p-4">
                   <img src={item.series!.image} alt={item.series!.name} className="max-w-full max-h-full object-contain mix-blend-multiply" />
                 </div>
 
-                <div className="flex-1 pt-2">
-                  <h3 className="text-2xl font-serif font-bold text-gray-900 mb-2">{item.series!.name}</h3>
-                  <p className="text-lg font-semibold text-gray-700 mb-6">RM{item.series!.price.toFixed(2)} each</p>
+                <div className="flex-1 pt-1 sm:pt-2 min-w-0">
+                  <h3 className="text-base sm:text-2xl font-serif font-bold text-gray-900 mb-1 sm:mb-2 truncate">{item.series!.name}</h3>
+                  <p className="text-sm sm:text-lg font-semibold text-gray-700 mb-3 sm:mb-6">RM{item.series!.price.toFixed(2)} each</p>
 
-                  <div className="flex items-center gap-6">
+                  <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => updateQuantity(item.seriesId, item.quantity - 1)}
-                        className="w-8 h-8 flex items-center justify-center text-gray-400 border border-gray-300 hover:bg-gray-50 transition-colors">
+                        className="w-10 h-10 flex items-center justify-center text-gray-400 border border-gray-300 hover:bg-gray-50 transition-colors">
                         -
                       </button>
-                      <div className="w-4 flex items-center justify-center font-bold text-gray-900">{item.quantity}</div>
+                      <div className="min-w-[1.5rem] flex items-center justify-center font-bold text-gray-900">{item.quantity}</div>
                       <button
                         onClick={() => updateQuantity(item.seriesId, item.quantity + 1)}
-                        className="w-8 h-8 flex items-center justify-center text-gray-900 border border-gray-900 hover:bg-gray-50 transition-colors">
+                        className="w-10 h-10 flex items-center justify-center text-gray-900 border border-gray-900 hover:bg-gray-50 transition-colors">
                         +
                       </button>
                     </div>
                     <button
                       onClick={() => handleRemove(item.seriesId, item.series!.name)}
-                      className="text-xs font-medium text-[#4a6b8c] hover:text-[#2c4259] underline uppercase tracking-wider ml-4">
+                      className="text-xs font-medium text-[#4a6b8c] hover:text-[#2c4259] underline uppercase tracking-wider">
                       REMOVE
                     </button>
                   </div>
@@ -197,7 +197,7 @@ export default function Cart() {
                   <motion.div
                     key={`${item.accessoryId}-${item.variantId}`}
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                    className="flex items-start gap-6"
+                    className="flex items-start gap-4 sm:gap-6"
                   >
                     <button
                       onClick={() => toggleAccessorySelection(`${item.accessoryId}-${item.variantId}`)}
@@ -205,29 +205,29 @@ export default function Cart() {
                     >
                       {selectedAccessoryKeys.includes(`${item.accessoryId}-${item.variantId}`) && <Check className="w-4 h-4 text-white" />}
                     </button>
-                    <div className="w-48 h-48 bg-[#f4f4f4] rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-4">
+                    <div className="w-24 h-24 sm:w-40 sm:h-40 bg-[#f4f4f4] rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-2 sm:p-4">
                       {item.product.image
                         ? <img src={item.product.image} alt={item.product.title} className="max-w-full max-h-full object-contain" />
                         : <div className="text-gray-300 text-xs text-center">No image</div>
                       }
                     </div>
-                    <div className="flex-1 pt-2">
-                      <h3 className="text-xl font-serif font-bold text-gray-900 mb-1">{item.product.title}</h3>
+                    <div className="flex-1 pt-1 sm:pt-2 min-w-0">
+                      <h3 className="text-base sm:text-xl font-serif font-bold text-gray-900 mb-1 truncate">{item.product.title}</h3>
                       {item.variant && (
                         <p className="text-sm text-gray-500 mb-1">{item.variant.label}</p>
                       )}
-                      <p className="text-lg font-semibold text-gray-700 mb-6">RM{item.product.price.toFixed(2)} each</p>
-                      <div className="flex items-center gap-6">
+                      <p className="text-sm sm:text-lg font-semibold text-gray-700 mb-3 sm:mb-6">RM{item.product.price.toFixed(2)} each</p>
+                      <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => updateAccessoryQuantity(item.accessoryId, item.variantId, item.quantity - 1)}
-                            className="w-8 h-8 flex items-center justify-center text-gray-400 border border-gray-300 hover:bg-gray-50 transition-colors">
+                            className="w-10 h-10 flex items-center justify-center text-gray-400 border border-gray-300 hover:bg-gray-50 transition-colors">
                             -
                           </button>
-                          <div className="w-4 flex items-center justify-center font-bold text-gray-900">{item.quantity}</div>
+                          <div className="min-w-[1.5rem] flex items-center justify-center font-bold text-gray-900">{item.quantity}</div>
                           <button
                             onClick={() => updateAccessoryQuantity(item.accessoryId, item.variantId, item.quantity + 1)}
-                            className="w-8 h-8 flex items-center justify-center text-gray-900 border border-gray-900 hover:bg-gray-50 transition-colors">
+                            className="w-10 h-10 flex items-center justify-center text-gray-900 border border-gray-900 hover:bg-gray-50 transition-colors">
                             +
                           </button>
                         </div>
@@ -236,7 +236,7 @@ export default function Cart() {
                             removeFromAccessoryCart(item.accessoryId, item.variantId);
                             showToast(`"${item.product.title}" removed from cart`, 'info');
                           }}
-                          className="text-xs font-medium text-[#4a6b8c] hover:text-[#2c4259] underline uppercase tracking-wider ml-4">
+                          className="text-xs font-medium text-[#4a6b8c] hover:text-[#2c4259] underline uppercase tracking-wider">
                           REMOVE
                         </button>
                       </div>
@@ -250,7 +250,7 @@ export default function Cart() {
 
         {/* Order Summary */}
         <div className="lg:col-span-1">
-          <div className="bg-[#f4f4f4] rounded-xl p-8 sticky top-32">
+          <div className="bg-[#f4f4f4] rounded-xl p-4 sm:p-8 sticky top-32">
             <button
               onClick={handleCheckout}
               disabled={selectedCartItems.length === 0 && selectedAccessoryItems.length === 0}
@@ -293,7 +293,7 @@ export default function Cart() {
         </div>
       </div>
 
-      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} defaultTab="login" />
     </div>
   );
 }

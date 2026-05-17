@@ -50,11 +50,11 @@ export default function AboutUs() {
           <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/55">
             Tentang Kami · Our Story
           </p>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-[4rem] lg:leading-[1.08]">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl lg:text-[4rem] lg:leading-[1.08]">
             Collecting the<br />
             <em className="not-italic text-[#85e0e0]">Soul of Malaysia</em>
           </h1>
-          <p className="mx-auto mt-8 max-w-2xl text-[15px] leading-[1.8] text-white/45">
+          <p className="mx-auto mt-8 max-w-2xl text-[15px] leading-[1.8] text-white/65">
             KNOCK was born from a belief that Malaysia's cultural heritage — its myths, sacred crafts, and living traditions — deserves to be celebrated in a form the next generation wants to hold, display, and discover.
           </p>
         </div>

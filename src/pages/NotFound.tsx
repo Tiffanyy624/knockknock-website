@@ -9,7 +9,7 @@ export default function NotFound() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <p className="font-logo text-8xl font-bold tracking-wide mb-4" style={{ color: '#85e0e0' }}>
+        <p className="font-logo text-6xl sm:text-8xl font-bold tracking-wide mb-4" style={{ color: '#85e0e0' }}>
           404
         </p>
         <h1 className="text-2xl font-display font-bold text-gray-900 mb-3">Page not found</h1>

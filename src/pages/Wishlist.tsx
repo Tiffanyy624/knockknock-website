@@ -67,7 +67,7 @@ export default function Wishlist() {
   return (
     <div className="min-h-screen pt-32 pb-24 px-6 max-w-5xl mx-auto">
       <div className="text-center mb-16">
-        <h1 className="text-4xl md:text-6xl font-display font-black text-black uppercase tracking-tight">
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-display font-black text-black uppercase tracking-tight">
           MY WISHLIST
         </h1>
       </div>
@@ -119,7 +119,7 @@ export default function Wishlist() {
 
                 <button
                   onClick={() => { toggleCharacterWishlist(character.id); showToast(`${character.name} removed from wishlist`, 'info'); }}
-                  className="absolute top-8 right-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                  className="absolute top-8 right-0 w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -166,14 +166,12 @@ export default function Wishlist() {
                   </div>
                 </div>
 
-                <div className="absolute bottom-8 right-0">
-                  <button
-                    onClick={() => { removeFromWishlist(item!.id); showToast(`${item!.name} removed from wishlist`, 'info'); }}
-                    className="text-sm font-semibold text-black hover:text-gray-500 underline uppercase tracking-widest transition-colors"
-                  >
-                    REMOVE
-                  </button>
-                </div>
+                <button
+                  onClick={() => { removeFromWishlist(item!.id); showToast(`${item!.name} removed from wishlist`, 'info'); }}
+                  className="absolute top-8 right-0 w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             ))}
           </div>

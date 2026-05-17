@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { ChevronDown, ChevronUp, Pencil, Check, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Check, X, Eye, EyeOff } from 'lucide-react';
 import { productsData } from '../../data/products';
 import { useStore } from '../../store/useStore';
 import { saveSeriesOverride } from '../../lib/productsService';
@@ -9,6 +9,7 @@ export default function AdminProducts() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ price: '', featured: false });
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const seriesOverrides = useStore(s => s.seriesOverrides);
   const setSeriesOverride = useStore(s => s.setSeriesOverride);
   const showToast = useStore(s => s.showToast);
@@ -28,9 +29,26 @@ export default function AdminProducts() {
     setEditingId(series.id);
   };
 
+  const toggleActive = async (seriesId: string, currentActive: boolean) => {
+    setTogglingId(seriesId);
+    try {
+      const data = { active: !currentActive };
+      await saveSeriesOverride(seriesId, data);
+      setSeriesOverride(seriesId, data);
+      showToast(!currentActive ? 'Series listed' : 'Series delisted', !currentActive ? 'success' : 'info');
+    } catch {
+      showToast('Failed to update — check your connection', 'error');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const saveEdit = async (seriesId: string) => {
     const price = parseFloat(editForm.price);
-    if (isNaN(price) || price <= 0) return;
+    if (isNaN(price) || price <= 0) {
+      showToast('Please enter a valid price greater than 0', 'error');
+      return;
+    }
     setSaving(true);
     try {
       const data = { price, featured: editForm.featured };
@@ -70,6 +88,8 @@ export default function AdminProducts() {
           const override = seriesOverrides[series.id];
           const currentPrice = override?.price ?? series.price;
           const currentFeatured = override?.featured ?? series.featured ?? false;
+          const currentActive = override?.active ?? true;
+          const isToggling = togglingId === series.id;
           const byRarity = {
             Secret: series.characters.filter((c) => c.rarity === 'Secret').length,
             Rare: series.characters.filter((c) => c.rarity === 'Rare').length,
@@ -90,8 +110,13 @@ export default function AdminProducts() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <h2 className="font-bold text-gray-900">{series.name}</h2>
-                      {currentFeatured && (
+                      <h2 className={`font-bold ${currentActive ? 'text-gray-900' : 'text-gray-400'}`}>{series.name}</h2>
+                      {!currentActive && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-red-50 text-red-500 rounded-full">
+                          Inactive
+                        </span>
+                      )}
+                      {currentFeatured && currentActive && (
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-[#85e0e0]/15 text-[#3bbfbf] rounded-full">
                           Featured
                         </span>
@@ -122,6 +147,18 @@ export default function AdminProducts() {
                   </div>
                 </button>
 
+                <button
+                  onClick={() => toggleActive(series.id, currentActive)}
+                  disabled={isToggling}
+                  className={`p-2 rounded-xl transition-colors disabled:opacity-50 ${currentActive ? 'text-gray-400 hover:text-red-500 hover:bg-red-50' : 'text-red-400 hover:text-green-600 hover:bg-green-50'}`}
+                  aria-label={currentActive ? 'Delist series' : 'List series'}
+                  title={currentActive ? 'Delist (hide from shop)' : 'List (show in shop)'}
+                >
+                  {isToggling
+                    ? <div className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                    : currentActive ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />
+                  }
+                </button>
                 <button
                   onClick={() => isEditing ? setEditingId(null) : startEdit(series)}
                   className="mr-6 p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"

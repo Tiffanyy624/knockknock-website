@@ -172,7 +172,9 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
                     </button>
                   </div>
 
-                  <p className="mt-5 text-[15px] leading-[1.65] text-stone-600">{product.description}</p>
+                  <p className="mt-3 text-2xl font-bold text-stone-900">RM{product.price.toFixed(2)}</p>
+
+                  <p className="mt-4 text-[15px] leading-[1.65] text-stone-600">{product.description}</p>
 
                   {variants && variants.length > 0 ? (
                     <div className="mt-8">
@@ -235,7 +237,7 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
                     <button
                       type="button"
                       onClick={handleBuyNow}
-                      className="flex h-12 items-center justify-center bg-[#5ecfcf] text-center text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#4ab8b8]"
+                      className="flex h-12 items-center justify-center bg-[#5ecfcf] text-center text-[11px] font-bold uppercase tracking-[0.2em] text-stone-900 transition-colors hover:bg-[#4ab8b8]"
                     >
                       Buy now
                     </button>
@@ -260,7 +262,7 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
         </div>
       </div>
     </div>
-    <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+    <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} defaultTab="login" />
     </>
   );
 }

@@ -21,7 +21,7 @@ import { signOut, updateProfile as fbUpdateProfile } from 'firebase/auth';
 import { useStore } from '../store/useStore';
 import { auth } from '../firebaseApp';
 import { useProducts } from '../hooks/useProducts';
-import { deleteGlobalOrder } from '../lib/adminService';
+import { cancelGlobalOrder } from '../lib/adminService';
 import type { SavedAddress } from '../store/useStore';
 
 type TabType = 'orders' | 'profile' | 'address' | 'rewards';
@@ -139,7 +139,7 @@ export default function Profile() {
   ];
 
   return (
-    <div className="min-h-screen pt-32 pb-24">
+    <div className="min-h-screen pt-24 lg:pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row gap-8">
 
         {/* Sidebar */}
@@ -201,13 +201,13 @@ export default function Profile() {
                   className={`w-full flex items-center justify-between p-4 rounded-xl transition-all ${isActive ? 'bg-gray-50' : 'hover:bg-gray-50'}`}
                 >
                   <div className="flex items-center gap-4">
-                    <Icon className={`w-5 h-5 ${isActive ? 'text-red-600' : 'text-gray-400'}`} />
+                    <Icon className={`w-5 h-5 ${isActive ? 'text-[#2d7a7a]' : 'text-gray-400'}`} />
                     <div className="text-left">
-                      <p className={`font-bold text-sm ${isActive ? 'text-red-600' : 'text-black'}`}>{item.label}</p>
+                      <p className={`font-bold text-sm ${isActive ? 'text-[#2d7a7a]' : 'text-black'}`}>{item.label}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{item.desc}</p>
                     </div>
                   </div>
-                  <ChevronRight className={`w-4 h-4 ${isActive ? 'text-red-600' : 'text-gray-300'}`} />
+                  <ChevronRight className={`w-4 h-4 ${isActive ? 'text-[#2d7a7a]' : 'text-gray-300'}`} />
                 </button>
               );
             })}
@@ -215,28 +215,28 @@ export default function Profile() {
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 p-8 min-h-[600px]">
+        <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-8 min-h-[600px]">
 
           {/* ── My Orders ── */}
           {activeTab === 'orders' && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="h-full flex flex-col">
               <h1 className="text-2xl font-display font-bold text-black mb-8">My Orders</h1>
 
-              <div className="flex border-b border-gray-100 mb-8 gap-2">
+              <div className="flex border-b border-gray-100 mb-8 gap-0 overflow-x-auto">
                 {orderTabs.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => setActiveOrderTab(tab.id)}
-                    className={`px-6 py-4 text-sm font-bold whitespace-nowrap transition-colors relative ${activeOrderTab === tab.id ? 'text-red-600' : 'text-gray-500 hover:text-black'}`}
+                    className={`px-4 sm:px-6 py-3 sm:py-4 text-sm font-bold whitespace-nowrap transition-colors relative shrink-0 ${activeOrderTab === tab.id ? 'text-[#2d7a7a]' : 'text-gray-500 hover:text-black'}`}
                   >
                     {tab.label}
                     {tab.count > 0 && (
-                      <span className={`ml-2 text-xs px-2 py-0.5 rounded-full font-bold ${activeOrderTab === tab.id ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500'}`}>
+                      <span className={`ml-2 text-xs px-2 py-0.5 rounded-full font-bold ${activeOrderTab === tab.id ? 'bg-[#85e0e0]/20 text-[#2d7a7a]' : 'bg-gray-100 text-gray-500'}`}>
                         {tab.count}
                       </span>
                     )}
                     {activeOrderTab === tab.id && (
-                      <motion.div layoutId="activeOrderTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />
+                      <motion.div layoutId="activeOrderTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#2d7a7a]" />
                     )}
                   </button>
                 ))}
@@ -364,7 +364,7 @@ export default function Profile() {
                               <button
                                 onClick={async () => {
                                   cancelOrder(order.id);
-                                  deleteGlobalOrder(order.id);
+                                  cancelGlobalOrder(order.id);
                                   showToast('Order cancelled.', 'info');
                                   setCancelConfirmId(null);
                                 }}

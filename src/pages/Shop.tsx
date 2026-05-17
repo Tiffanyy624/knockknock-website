@@ -8,20 +8,22 @@ export default function Shop() {
   const products = useProducts();
   const [query, setQuery] = useState('');
 
+  const activeProducts = useMemo(() => products.filter(s => s.active !== false), [products]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
+    if (!q) return activeProducts;
+    return activeProducts.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.description.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q),
     );
-  }, [query, products]);
+  }, [query, activeProducts]);
 
   const totalChars = useMemo(
-    () => products.reduce((n, s) => n + (s.characters?.length ?? 0), 0),
-    [products],
+    () => activeProducts.reduce((n, s) => n + (s.characters?.length ?? 0), 0),
+    [activeProducts],
   );
 
   return (
@@ -112,8 +114,8 @@ export default function Shop() {
                         loading="lazy"
                         className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
                       />
-                      {/* Dark reveal overlay */}
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0c0c0c]/92 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-xl">
+                      {/* Dark reveal overlay — desktop hover only */}
+                      <div className="hidden md:flex absolute inset-0 flex-col items-center justify-center gap-3 bg-[#0c0c0c]/92 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-xl">
                         <p className="font-display font-bold tracking-widest uppercase text-[#85e0e0] text-sm">
                           {series.characters.length} Characters
                         </p>
@@ -132,7 +134,7 @@ export default function Shop() {
                             );
                           })}
                         </div>
-                        <p className="text-white/30 text-[9px] tracking-[0.3em] uppercase mt-1">Tap to explore</p>
+                        <p className="text-white/30 text-[9px] tracking-[0.3em] uppercase mt-1">Click to explore</p>
                       </div>
                     </div>
                   </div>
@@ -143,6 +145,22 @@ export default function Shop() {
                     <p className="mt-2 line-clamp-4 flex-1 whitespace-pre-line text-[13px] leading-relaxed text-stone-600">
                       {series.description}
                     </p>
+                    {/* Mobile-only rarity badges */}
+                    <div className="md:hidden flex flex-wrap gap-1 mb-3">
+                      {(['Secret', 'Rare', 'Common'] as const).map(rarity => {
+                        const count = series.characters.filter(c => c.rarity === rarity).length;
+                        if (!count) return null;
+                        return (
+                          <span key={rarity} className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                            rarity === 'Secret' ? 'bg-yellow-400/12 text-yellow-600 ring-1 ring-yellow-400/25' :
+                            rarity === 'Rare'   ? 'bg-purple-100 text-purple-600 ring-1 ring-purple-200' :
+                            'bg-stone-100 text-stone-400 ring-1 ring-stone-200'
+                          }`}>
+                            {count} {rarity}
+                          </span>
+                        );
+                      })}
+                    </div>
                     <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-4">
                       <span className="text-base font-bold text-stone-900">RM{series.price.toFixed(2)}</span>
                       <span className="flex items-center gap-1 text-sm font-semibold text-[#2d7a7a]">
